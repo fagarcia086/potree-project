@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="description" content="Enhanced Potree Viewer with Elevation Coloring and Styled Annotations">
+	<meta name="author" content="">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+	<title>Enhanced Potree Viewer</title>
+
+	<link rel="stylesheet" type="text/css" href="../build/potree/potree.css">
+	<link rel="stylesheet" type="text/css" href="../libs/jquery-ui/jquery-ui.min.css">
+	<link rel="stylesheet" type="text/css" href="../libs/openlayers3/ol.css">
+	<link rel="stylesheet" type="text/css" href="../libs/spectrum/spectrum.css">
+	<link rel="stylesheet" type="text/css" href="../libs/jstree/themes/mixed/style.css">
+	
+	<style>
+		/* Enhanced Annotation Styling - Colored Labels */
+		.annotation-titlebar {
+			background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(50, 50, 50, 0.9)) !important;
+			border: 2px solid rgba(255, 255, 255, 0.8) !important;
+			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 255, 255, 0.3) !important;
+			font-weight: 600 !important;
+			padding: 4px 12px !important;
+		}
+		
+		/* Color-coded annotation labels */
+		.annotation-titlebar[data-type="outlet"] {
+			background: linear-gradient(135deg, rgba(220, 20, 60, 0.95), rgba(180, 20, 60, 0.95)) !important;
+			border-color: rgba(255, 100, 100, 0.9) !important;
+		}
+		
+		.annotation-titlebar[data-type="abutment"] {
+			background: linear-gradient(135deg, rgba(255, 165, 0, 0.95), rgba(255, 140, 0, 0.95)) !important;
+			border-color: rgba(255, 200, 100, 0.9) !important;
+		}
+		
+		.annotation-titlebar[data-type="structure"] {
+			background: linear-gradient(135deg, rgba(50, 205, 50, 0.95), rgba(34, 139, 34, 0.95)) !important;
+			border-color: rgba(144, 238, 144, 0.9) !important;
+		}
+		
+		.annotation-titlebar[data-type="area"] {
+			background: linear-gradient(135deg, rgba(30, 144, 255, 0.95), rgba(0, 100, 200, 0.95)) !important;
+			border-color: rgba(135, 206, 250, 0.9) !important;
+		}
+		
+		.annotation-titlebar:hover {
+			transform: scale(1.05);
+			transition: transform 0.2s ease;
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 15px rgba(255, 255, 255, 0.5) !important;
+		}
+		
+		.annotation-label {
+			text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+		}
+	</style>
+</head>
+
+<body>
+	<script src="../libs/jquery/jquery-3.1.1.min.js"></script>
+	<script src="../libs/spectrum/spectrum.js"></script>
+	<script src="../libs/jquery-ui/jquery-ui.min.js"></script>
+	<script src="../libs/other/BinaryHeap.js"></script>
+	<script src="../libs/tween/tween.min.js"></script>
+	<script src="../libs/d3/d3.js"></script>
+	<script src="../libs/proj4/proj4.js"></script>
+	<script src="../libs/openlayers3/ol.js"></script>
+	<script src="../libs/i18next/i18next.js"></script>
+	<script src="../libs/jstree/jstree.js"></script>
+	<script src="../libs/copc/index.js"></script>
+	<script src="../build/potree/potree.js"></script>
+	<script src="../libs/plasio/js/laslaz.js"></script>
+	
+	<div class="potree_container" style="position: absolute; width: 100%; height: 100%; left: 0px; top: 0px; ">
+		<div id="potree_render_area" style="background: #000;"></div>
+		<div id="potree_sidebar_container"> </div>
+	</div>
+	
+	<script type="module">
+		import * as THREE from "../libs/three.js/build/three.module.js";
+
+		window.viewer = new Potree.Viewer(document.getElementById("potree_render_area"));
+		
+		// Enhanced viewer settings
+		viewer.setEDLEnabled(true);  // Enable Eye Dome Lighting for better depth perception
+		viewer.setEDLRadius(1.4);
+		viewer.setEDLStrength(0.4);
+		viewer.setFOV(60);
+		viewer.setPointBudget(2_000_000);  // Higher point budget for better quality
+		viewer.setBackground("black");  // Black background for better contrast
+		
+		viewer.loadSettingsFromURL();
+		
+		viewer.setDescription("Enhanced Potree Viewer with Elevation-based Coloring");
+		
+		viewer.loadGUI(() => {
+			viewer.setLanguage('en');
+			$("#menu_tools").next().show();
+			$("#menu_clipping").next().show();
+			viewer.toggleSidebar();
+		});
+		
+		// Helper function to create styled annotations
+		function createStyledAnnotation(args) {
+			let annotation = new Potree.Annotation({
+				position: args.position,
+				title: args.title,
+				description: args.description || '',
+				cameraPosition: args.cameraPosition,
+				cameraTarget: args.cameraTarget,
+				radius: args.radius
+			});
+			
+			// Add data attribute for CSS styling
+			if (args.type) {
+				annotation.domElement.find('.annotation-titlebar').attr('data-type', args.type);
+			}
+			
+			// Add icon if provided
+			if (args.icon) {
+				let iconEl = $(`<img src="${args.icon}" style="width: 16px; height: 16px; margin-right: 6px; vertical-align: middle;" />`);
+				annotation.elTitle.prepend(iconEl);
+			}
+			
+			return annotation;
+		}
+		
+		// Helper function to configure point cloud material with elevation coloring
+		function configurePointCloudMaterial(pointcloud) {
+			let material = pointcloud.material;
+			material.size = 1;
+			material.pointSizeType = Potree.PointSizeType.ADAPTIVE;
+			material.shape = Potree.PointShape.CIRCLE;
+			
+			// Set elevation-based coloring (blue to red gradient)
+			material.activeAttributeName = "elevation";
+			material.gradient = Potree.Gradients.SPECTRAL;  // Blue to red gradient
+			
+			// Calculate elevation range from point cloud
+			pointcloud.updateMatrixWorld();
+			let box = pointcloud.pcoGeometry.tightBoundingBox.clone();
+			box.applyMatrix4(pointcloud.matrixWorld);
+			
+			// Set elevation range for proper color mapping
+			material.elevationRange = [box.min.z, box.max.z];
+			
+			return pointcloud;
+		}
+		
+		// Load multiple point clouds
+		async function loadAllPointClouds() {
+			let scene = viewer.scene;
+			let allPointClouds = [];
+			
+			// ============================================
+			// POINT CLOUD CONFIGURATION
+			// All point clouds are loaded from the pointclouds folder
+			// ============================================
+			let pointclouds = [
+				{
+					url: "../pointclouds/dam_face_copc/dam_face_copc.copc.laz",  // COPC format
+					name: "Dam Face COPC",
+					type: "copc"
+				},
+				{
+					url: "../pointclouds/dam_face_fill_copc/dam_face_fill_copc.copc.laz",  // COPC format
+					name: "Dam Face Fill COPC",
+					type: "copc"
+				},
+				{
+					url: "../pointclouds/mobile_lidar/cloud.js",  // Potree format
+					name: "Mobile Lidar",
+					type: "potree"
+				},
+				{
+					url: "../pointclouds/copc/copc.copc.laz",  // COPC format
+					name: "COPC",
+					type: "copc"
+				},
+				{
+					url: "../pointclouds/usgs_lidar_small_area_copc/usgs_lidar_small_area_copc.copc.laz",  // COPC format
+					name: "USGS Lidar Small Area COPC",
+					type: "copc"
+				}
+			];
+			
+			// Load all point clouds asynchronously
+			let promises = pointclouds.map(p => {
+				return Potree.loadPointCloud(p.url, p.name).then(e => {
+					let pointcloud = e.pointcloud;
+					pointcloud.name = p.name;
+					
+					// Configure material for elevation coloring
+					configurePointCloudMaterial(pointcloud);
+					
+					// Add to scene
+					scene.addPointCloud(pointcloud);
+					allPointClouds.push(pointcloud);
+					
+					console.log(`✓ Loaded: ${p.name}`);
+					return pointcloud;
+				}).catch(error => {
+					console.error(`✗ Error loading ${p.name} from ${p.url}:`, error);
+					console.log(`Please check if the file path is correct: ${p.url}`);
+					return null;
+				});
+			});
+			
+			// Wait for all point clouds to load
+			await Promise.all(promises);
+			
+			// Fit to screen after all are loaded
+			if (allPointClouds.length > 0) {
+				viewer.fitToScreen();
+			}
+			
+			// ============================================
+			// ANNOTATIONS
+			// Add your annotations here with actual coordinates
+			// ============================================
+			let annotations = scene.annotations;
+			
+			// Example annotations - Update positions with your actual coordinates
+			// You can add more annotations as needed
+			
+			// Example: Mid-Level Outlet (MLO) - Red label
+			// let mloAnnotation = createStyledAnnotation({
+			// 	position: [x, y, z],  // Update with actual coordinates
+			// 	title: "Mid-Level Outlet (MLO)",
+			// 	description: "Mid-level outlet structure for water management",
+			// 	type: "outlet"
+			// });
+			// annotations.add(mloAnnotation);
+			
+			// Example: Stem Guides Sheet - Green label
+			// let stemAnnotation = createStyledAnnotation({
+			// 	position: [x, y, z],  // Update with actual coordinates
+			// 	title: "Stem Guides Sheet",
+			// 	description: "Structural guide sheet component",
+			// 	type: "structure"
+			// });
+			// annotations.add(stemAnnotation);
+		}
+		
+		// Start loading all point clouds
+		loadAllPointClouds();
+
+	</script>
+	
+  </body>
+</html>

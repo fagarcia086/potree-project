@@ -1,0 +1,57 @@
+const fs = require('fs');
+const path = require('path');
+
+// Create public directory if it doesn't exist
+const publicDir = path.join(__dirname, '..', 'public');
+if (!fs.existsSync(publicDir)) {
+  fs.mkdirSync(publicDir, { recursive: true });
+}
+
+// Directories and files to copy
+const itemsToCopy = [
+  'build',
+  'examples',
+  'libs',
+  'pointclouds',
+  'resources'
+];
+
+// Function to copy directory recursively
+function copyDir(src, dest) {
+  if (!fs.existsSync(dest)) {
+    fs.mkdirSync(dest, { recursive: true });
+  }
+  
+  const entries = fs.readdirSync(src, { withFileTypes: true });
+  
+  for (const entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    
+    if (entry.isDirectory()) {
+      copyDir(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+// Copy each item
+for (const item of itemsToCopy) {
+  const srcPath = path.join(__dirname, '..', item);
+  const destPath = path.join(publicDir, item);
+  
+  if (fs.existsSync(srcPath)) {
+    if (fs.statSync(srcPath).isDirectory()) {
+      copyDir(srcPath, destPath);
+      console.log(`Copied directory: ${item}`);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+      console.log(`Copied file: ${item}`);
+    }
+  } else {
+    console.log(`Warning: ${item} does not exist, skipping...`);
+  }
+}
+
+console.log('Build files copied to public directory successfully!');
