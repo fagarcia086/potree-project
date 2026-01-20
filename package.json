@@ -17,19 +17,39 @@
   ],
   "main": "./build/potree/potree.js",
   "scripts": {
-    "start": "gulp watch",
-    "build": "gulp build pack",
-    "build:vercel": "npm run build && node scripts/copy-to-public.js",
-    "postinstall": "npm run build"
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject",
+    "gulp:build": "gulp build pack",
+    "copy:assets": "node scripts/copy-to-public.js",
+    "prestart": "npm run gulp:build && npm run copy:assets",
+    "build:vercel": "npm run gulp:build && npm run copy:assets && react-scripts build",
+    "postinstall": "npm run gulp:build"
   },
   "dependencies": {
     "gulp": "^4.0.2",
     "gulp-concat": "^2.6.1",
     "gulp-connect": "^5.7.0",
     "json5": "^2.1.3",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-scripts": "^5.0.1",
     "rollup": "^1.31.1",
     "through": "~2.3.4"
   },
   "author": "Markus Schütz",
-  "license": "BSD-2-CLAUSE"
+  "license": "BSD-2-CLAUSE",
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
 }
