@@ -53,6 +53,11 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
 
     const material = pointcloud.material;
     
+    // Draggable state
+    const [position, setPosition] = useState({ x: 350, y: 100 });
+    const [isDragging, setIsDragging] = useState(false);
+    const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+
     // Local state for sliders to avoid jumpiness if needed, 
     // but direct mutation + forceUpdate is common in Three.js apps for performance
     // We'll use a simple forceUpdate wrapper for the modal itself to show slider values updating
@@ -62,10 +67,56 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
         onUpdate();
     };
 
+    const handleMouseDown = (e) => {
+        setIsDragging(true);
+        setDragOffset({
+            x: e.clientX - position.x,
+            y: e.clientY - position.y
+        });
+    };
+
+    const handleMouseMove = useCallback((e) => {
+        if (isDragging) {
+            setPosition({
+                x: e.clientX - dragOffset.x,
+                y: e.clientY - dragOffset.y
+            });
+        }
+    }, [isDragging, dragOffset]);
+
+    const handleMouseUp = () => {
+        setIsDragging(false);
+    };
+
+    useEffect(() => {
+        if (isDragging) {
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+        } else {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+        }
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isDragging, handleMouseMove]);
+
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal-content" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
+        <div className="modal-overlay">
+            <div 
+                className="modal-content" 
+                style={{ 
+                    top: position.y, 
+                    left: position.x,
+                    margin: 0,
+                    transform: 'none' 
+                }}
+            >
+                <div 
+                    className="modal-header"
+                    onMouseDown={handleMouseDown}
+                >
                     <h3 className="modal-title">Properties: {pointcloud.name}</h3>
                     <button className="modal-close" onClick={onClose}>&times;</button>
                 </div>
@@ -219,6 +270,28 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
     );
 };
 
+const Section = ({ title, children, defaultExpanded = false }) => {
+    const [expanded, setExpanded] = useState(defaultExpanded);
+
+    return (
+        <div className="section">
+            <div 
+                className="section-header" 
+                onClick={() => setExpanded(!expanded)}
+                style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+                <span>{title}</span>
+                <span>{expanded ? '▼' : '▶'}</span>
+            </div>
+            {expanded && (
+                <div className="section-content">
+                    {children}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const Sidebar = ({ viewer }) => {
     // Appearance State
     const [pointBudget, setPointBudget] = useState(viewer.getPointBudget());
@@ -303,6 +376,16 @@ const Sidebar = ({ viewer }) => {
         const checked = e.target.checked;
         setEdlEnabled(checked);
         viewer.setEDLEnabled(checked);
+        
+        // This addresses the issue where background turns green when EDL is disabled
+        // In Potree 1.8+, EDL is often tied to how the background/skybox is rendered
+        if (!checked) {
+             // Force a background color update or scene refresh if needed
+             // viewer.renderer.setClearColor(0x000000, 0); // Transparent or black
+             // However, Potree usually handles this. If it turns green, it might be a specific Potree setting.
+             // We'll try to ensure background is correct.
+             viewer.background = "black"; // Or "gradient", "skybox"
+        }
     };
 
     const handleEdlRadiusChange = (e) => {
@@ -348,11 +431,10 @@ const Sidebar = ({ viewer }) => {
         // Potree 1.8 has viewer.annotationTool
         // For now, let's assume we can add a basic annotation
         // Or trigger the same logic as Potree's toolbar
-        const annotation = new Potree.Annotation({
-            position: viewer.scene.view.position.clone().add(viewer.scene.view.direction.clone().multiplyScalar(10)),
-            title: "New Annotation"
-        });
-        viewer.scene.annotations.add(annotation);
+        
+        // This simulates the behavior of the annotation tool button in Potree
+        // which starts the insertion mode for annotations
+        viewer.annotationTool.startInsertion();
     };
 
     const saveProject = () => {
@@ -405,9 +487,7 @@ const Sidebar = ({ viewer }) => {
 
             <div className="sidebar-content">
                 {/* View Section */}
-                <div className="section">
-                    <div className="section-header">View</div>
-                    <div className="section-content">
+                <Section title="View" defaultExpanded={false}>
                         <div className="control-group">
                             <div className="control-label">
                                 <span>Detail</span>
@@ -477,13 +557,10 @@ const Sidebar = ({ viewer }) => {
                                 </div>
                             </>
                         )}
-                    </div>
-                </div>
+                </Section>
 
                 {/* Tools Section */}
-                <div className="section">
-                    <div className="section-header">Tools</div>
-                    <div className="section-content">
+                <Section title="Tools" defaultExpanded={false}>
                         <ul className="tools-list">
                             <li className="tool-item" onClick={startPointMeasurement}>
                                 <div className="tool-icon-circle" style={{ background: '#2FBF71' }}></div>
@@ -498,13 +575,59 @@ const Sidebar = ({ viewer }) => {
                                 <span>Cross-Section</span>
                             </li>
                         </ul>
+                </Section>
+
+                {/* Profile Settings - Only visible when a profile is selected */}
+                {measurements.some(m => m.name === 'Cross-Section') && (
+                    <div className="section">
+                        <div className="section-header">Cross-Section Settings</div>
+                        <div className="section-content">
+                            <div className="control-group">
+                                <div className="control-label">Width</div>
+                                <input 
+                                    type="range" 
+                                    min="0.1" 
+                                    max="50" 
+                                    step="0.1" 
+                                    defaultValue="5"
+                                    onChange={(e) => {
+                                        const width = parseFloat(e.target.value);
+                                        viewer.scene.profiles.forEach(profile => {
+                                            profile.setWidth(width);
+                                        });
+                                    }}
+                                    style={{ width: '100%' }}
+                                />
+                            </div>
+                            <div className="control-group">
+                                <button 
+                                    className="save-button" 
+                                    style={{ fontSize: '14px', padding: '5px' }}
+                                    onClick={() => {
+                                        // Toggle 2D profile view
+                                        // This typically requires Potree's ProfileWindow which might need to be implemented or accessed
+                                        // For now, let's try to access the existing one if available
+                                        if (viewer.profileWindow) {
+                                            viewer.profileWindow.show();
+                                            // Select the first profile if any
+                                            if (viewer.scene.profiles.length > 0) {
+                                                viewer.profileWindowController.setProfile(viewer.scene.profiles[0]);
+                                            }
+                                        } else {
+                                            alert("2D Profile Window not initialized in this custom viewer.");
+                                        }
+                                    }}
+                                >
+                                    Show 2D Profile
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                )}
 
                 {/* Scene Section */}
-                <div className="section">
-                    <div className="section-header">Scene</div>
-                    <div className="section-content" style={{ paddingLeft: 0 }}>
+                <Section title="Scene" defaultExpanded={true}>
+                    <div style={{ paddingLeft: 0 }}>
                         
                         {/* Point Clouds Hierarchy */}
                         <TreeItem 
@@ -602,7 +725,7 @@ const Sidebar = ({ viewer }) => {
                         </TreeItem>
 
                     </div>
-                </div>
+                </Section>
             </div>
             
             {activePointCloud && (
