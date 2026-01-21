@@ -22,4 +22,4 @@ libs/CesiumUnminified
 /examples/page.html
 
 # Ignore all pointclouds for Vercel deployment
-/pointclouds
+# /pointclouds
