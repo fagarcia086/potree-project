@@ -1,5 +1,9 @@
 /build
-/public
+/public/build
+/public/libs
+/public/resources
+/public/examples
+/public/pointclouds
 /test
 /test1
 /360
