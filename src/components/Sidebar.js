@@ -48,6 +48,177 @@ const TreeItem = ({ label, visible, onToggle, children, icon, action, onAction }
     );
 };
 
+const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
+    if (!pointcloud) return null;
+
+    const material = pointcloud.material;
+    
+    // Local state for sliders to avoid jumpiness if needed, 
+    // but direct mutation + forceUpdate is common in Three.js apps for performance
+    // We'll use a simple forceUpdate wrapper for the modal itself to show slider values updating
+    const [, setTick] = useState(0);
+    const update = () => {
+        setTick(t => t + 1);
+        onUpdate();
+    };
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                <div className="modal-header">
+                    <h3 className="modal-title">Properties: {pointcloud.name}</h3>
+                    <button className="modal-close" onClick={onClose}>&times;</button>
+                </div>
+                <div className="modal-body">
+                    <div className="property-group">
+                        <label className="property-label">Name</label>
+                        <input 
+                            className="property-input"
+                            value={pointcloud.name}
+                            onChange={(e) => {
+                                pointcloud.name = e.target.value;
+                                update();
+                            }}
+                        />
+                    </div>
+                    
+                    {material && (
+                        <>
+                            <div className="property-group">
+                                <label className="property-label">Attribute</label>
+                                <select 
+                                    className="property-input"
+                                    value={material.activeAttributeName || "color"}
+                                    onChange={(e) => {
+                                        material.activeAttributeName = e.target.value;
+                                        update();
+                                    }}
+                                >
+                                    <option value="color">RGB</option>
+                                    <option value="elevation">Elevation</option>
+                                    <option value="intensity">Intensity</option>
+                                    <option value="classification">Classification</option>
+                                    <option value="returnNumber">Return Number</option>
+                                    <option value="sourceID">Source ID</option>
+                                    <option value="normal">Normal</option>
+                                    <option value="composite">Composite</option>
+                                </select>
+                            </div>
+
+                            {material.activeAttributeName === "elevation" && (
+                                <div className="property-group">
+                                    <label className="property-label">Elevation Range</label>
+                                    <div style={{ display: 'flex', gap: '5px' }}>
+                                        <input 
+                                            className="property-input"
+                                            type="number"
+                                            value={material.elevationRange[0].toFixed(2)}
+                                            onChange={(e) => {
+                                                const val = parseFloat(e.target.value);
+                                                if (!isNaN(val)) {
+                                                    material.elevationRange = [val, material.elevationRange[1]];
+                                                    update();
+                                                }
+                                            }}
+                                        />
+                                        <input 
+                                            className="property-input"
+                                            type="number"
+                                            value={material.elevationRange[1].toFixed(2)}
+                                            onChange={(e) => {
+                                                const val = parseFloat(e.target.value);
+                                                if (!isNaN(val)) {
+                                                    material.elevationRange = [material.elevationRange[0], val];
+                                                    update();
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="property-group">
+                                <label className="property-label">Point Size: {material.size.toFixed(2)}</label>
+                                <input 
+                                    type="range" 
+                                    min="0" max="10" step="0.1" 
+                                    value={material.size}
+                                    onChange={(e) => {
+                                        material.size = parseFloat(e.target.value);
+                                        update();
+                                    }}
+                                    style={{ width: '100%' }}
+                                />
+                            </div>
+
+                            <div className="property-group">
+                                <label className="property-label">Opacity: {material.opacity.toFixed(2)}</label>
+                                <input 
+                                    type="range" 
+                                    min="0" max="1" step="0.01" 
+                                    value={material.opacity}
+                                    onChange={(e) => {
+                                        material.opacity = parseFloat(e.target.value);
+                                        update();
+                                    }}
+                                    style={{ width: '100%' }}
+                                />
+                            </div>
+                            
+                            <div className="property-group">
+                                <label className="property-label">Point Shape</label>
+                                <select 
+                                    className="property-input"
+                                    value={material.shape}
+                                    onChange={(e) => {
+                                        material.shape = parseInt(e.target.value);
+                                        update();
+                                    }}
+                                >
+                                    <option value={0}>Square</option>
+                                    <option value={1}>Circle</option>
+                                    <option value={2}>Paraboloid</option>
+                                </select>
+                            </div>
+                            
+                            <div className="property-group">
+                                <label className="property-label">Point Sizing</label>
+                                <select 
+                                    className="property-input"
+                                    value={material.pointSizeType}
+                                    onChange={(e) => {
+                                        material.pointSizeType = parseInt(e.target.value);
+                                        update();
+                                    }}
+                                >
+                                    <option value={0}>Fixed</option>
+                                    <option value={1}>Attenuated</option>
+                                    <option value={2}>Adaptive</option>
+                                </select>
+                            </div>
+                        </>
+                    )}
+                    
+                    <div className="property-group">
+                        <div className="property-row">
+                            <span>Visible</span>
+                            <input 
+                                type="checkbox" 
+                                checked={pointcloud.visible}
+                                onChange={(e) => {
+                                    pointcloud.visible = e.target.checked;
+                                    update();
+                                }}
+                                style={{ width: 'auto' }}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const Sidebar = ({ viewer }) => {
     // Appearance State
     const [pointBudget, setPointBudget] = useState(viewer.getPointBudget());
@@ -59,6 +230,7 @@ const Sidebar = ({ viewer }) => {
     const [pointclouds, setPointclouds] = useState([]);
     const [measurements, setMeasurements] = useState([]);
     const [annotations, setAnnotations] = useState([]);
+    const [activePointCloud, setActivePointCloud] = useState(null);
     
     // Force update helper
     const [, updateState] = useState();
@@ -365,7 +537,7 @@ const Sidebar = ({ viewer }) => {
                                                 forceUpdate();
                                             }}
                                             action={<GearIcon />}
-                                            onAction={() => alert(`Settings for ${pc.name}`)}
+                                            onAction={() => setActivePointCloud(pc)}
                                         />
                                     ))}
                                 </TreeItem>
@@ -432,6 +604,14 @@ const Sidebar = ({ viewer }) => {
                     </div>
                 </div>
             </div>
+            
+            {activePointCloud && (
+                <PropertiesModal 
+                    pointcloud={activePointCloud} 
+                    onClose={() => setActivePointCloud(null)}
+                    onUpdate={forceUpdate}
+                />
+            )}
         </div>
     );
 };
