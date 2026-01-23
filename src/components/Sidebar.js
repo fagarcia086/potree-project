@@ -482,7 +482,7 @@ const Sidebar = ({ viewer }) => {
                     className="sidebar-logo"
                     onError={(e) => { e.target.style.display = 'none'; }} 
                 />
-                {canSave && <button className="save-button" onClick={saveProject}>Save</button>}
+                <button className="save-button" onClick={saveProject}>Save</button>
             </div>
 
             <div className="sidebar-content">
