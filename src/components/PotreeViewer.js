@@ -44,9 +44,16 @@ const PotreeViewer = () => {
             
             pViewer.setDescription("Enhanced Potree Viewer with Elevation-based Coloring");
             
+            // Commenting out loadGUI as it often causes 'prepend' errors in React environments
+            // where the default Potree sidebar conflicts with custom React sidebars.
+            /*
             pViewer.loadGUI(() => {
                 pViewer.setLanguage('en');
             });
+            */
+            
+            // Pretend GUI is loaded to prevent core Potree from complaining
+            pViewer.guiLoaded = true;
 
             // Initialize minimal components needed for viewer loop to function correctly
             // Some parts of Potree expect certain UI elements or sliders to exist
@@ -136,10 +143,22 @@ const PotreeViewer = () => {
         const publicPath = process.env.PUBLIC_URL || '';
         const basePath = `${window.location.origin}${publicPath}/`;
 
-        let promises = pointclouds.map(p => {
+        let promises = pointclouds.map(async p => {
             const fullUrl = `${basePath}${p.url}`;
-            console.log(`Loading point cloud: ${p.name} from ${fullUrl}`);
+            console.log(`Checking availability: ${p.name} at ${fullUrl}`);
             
+            try {
+                const response = await fetch(fullUrl, { method: 'HEAD' });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                console.log(`✓ File is reachable: ${p.name}`);
+            } catch (e) {
+                console.warn(`! File might not be reachable: ${p.name}`, e);
+                // We still try to load it as HEAD might fail while GET succeeds on some servers
+            }
+
+            console.log(`Loading point cloud: ${p.name} from ${fullUrl}`);
             return Potree.loadPointCloud(fullUrl, p.name).then(e => {
                 let pointcloud = e.pointcloud;
                 pointcloud.name = p.name;
@@ -149,7 +168,7 @@ const PotreeViewer = () => {
                 scene.addPointCloud(pointcloud);
                 allPointClouds.push(pointcloud);
                 
-                console.log(`✓ Loaded: ${p.name}`);
+                console.log(`[Potree] ✓ Successfully loaded: ${p.name}`);
                 return pointcloud;
             }).catch(error => {
                 console.error(`✗ Error loading ${p.name} from ${fullUrl}:`, error);

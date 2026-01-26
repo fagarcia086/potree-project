@@ -1,7 +1,17 @@
-.sidebar-container {
+.sidebar-wrapper {
+    display: flex;
     position: absolute;
     top: 0;
     left: 0;
+    height: 100%;
+    z-index: 1000;
+    pointer-events: none; /* Allow clicks to pass through empty space */
+    gap: 10px;
+}
+
+.sidebar-container {
+    position: relative; /* Changed from absolute to flow in flex */
+    /* top, left removed as it is now flex item */
     width: 300px;
     height: 100%;
     background-color: #1a1e25;
@@ -10,9 +20,82 @@
     flex-direction: column;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     border-right: 1px solid #333;
-    z-index: 1000;
+    /* z-index removed */
     box-shadow: 2px 0 5px rgba(0,0,0,0.3);
-    pointer-events: auto; /* Ensure clicks are captured */
+    pointer-events: auto; /* Re-enable clicks */
+    transition: width 0.3s ease;
+    overflow: hidden;
+}
+
+.sidebar-container.collapsed {
+    width: 0px !important;
+    transform: none;
+}
+
+.potree_menu_toggle {
+    display: none !important;
+}
+
+.sidebar-toggle-button {
+    /* Reset previous absolute positioning if any */
+    position: relative; 
+    z-index: 1001;
+    background-color: transparent; /* Match sidebar bg */
+    color: white;
+    border: 1px solid #fff;
+    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    pointer-events: auto; /* Re-enable clicks */
+    margin-top: 10px; /* Offset from top */
+    box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+}
+
+.sidebar-toggle-button:hover {
+    background-color: #2c313c;
+    width: 45px; /* Slight expansion on hover */
+}
+
+.sidebar-toggle-button.expanded {
+    /* No special style needed for expanded button inside container, 
+       but keeping class for compatibility if needed */
+}
+
+/* Icons List when collapsed */
+.sidebar-icons-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 10px;
+    flex: 1;
+}
+
+.sidebar-icon-item {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 4px;
+    color: #b8c0d9;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.sidebar-icon-item:hover {
+    color: white;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.section-icon {
+    width: 24px;
+    height: 24px;
 }
 
 .sidebar-header {
@@ -26,7 +109,9 @@
 
 .sidebar-logo {
     width: 120px;
-    margin-bottom: 15px;
+    margin-bottom: 0;
+    flex: 1;
+    object-fit: contain;
     filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.2));
 }
 
@@ -69,6 +154,10 @@
     color: #b8c0d9;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 .section-content {
@@ -158,14 +247,15 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 /* Scene Tree */
 .tree-node {
-    margin-left: 20px;
+    margin-left: 12px;
 }
 
 .tree-item {
     display: flex;
     align-items: center;
-    padding: 5px 0;
-    font-size: 14px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #eaf0ff;
 }
 
 .tree-item:hover {
@@ -174,16 +264,24 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .tree-toggle {
     cursor: pointer;
-    margin-right: 5px;
-    width: 16px;
-    text-align: center;
+    margin-right: 4px;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
     color: #888;
 }
 
 .tree-checkbox {
     margin-right: 8px;
     cursor: pointer;
+    width: 14px;
+    height: 14px;
     accent-color: #2FBF71;
+    background-color: #1a1e25;
+    border: 1px solid #444;
 }
 
 .tree-icon {
@@ -193,6 +291,13 @@ input[type="range"]::-webkit-slider-thumb:hover {
     display: flex;
     align-items: center;
     justify-content: center;
+    color: #b8c0d9;
+}
+
+.tree-icon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .tree-label {
@@ -201,17 +306,27 @@ input[type="range"]::-webkit-slider-thumb:hover {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    padding: 2px 0;
 }
 
 .tree-action {
     cursor: pointer;
-    padding: 2px 5px;
+    padding: 4px;
     color: #888;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: color 0.2s;
 }
 
 .tree-action:hover {
     color: #fff;
+}
+
+.tree-children {
+    border-left: 1px solid #333;
+    margin-left: 6px;
+    padding-left: 10px;
 }
 
 .add-button {
@@ -279,6 +394,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
     pointer-events: auto; /* Re-enable clicks on the modal itself */
     top: 100px; /* Initial position */
     left: 350px; /* Initial position next to sidebar */
+    margin: 0;
+    transform: none;
 }
 
 .modal-header {
@@ -361,4 +478,117 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .property-row:last-child {
     border-bottom: none;
+}
+
+.tree-spacer {
+    width: 21px;
+}
+
+.elevation-range-inputs {
+    display: flex;
+    gap: 5px;
+}
+
+.range-input {
+    width: 100%;
+}
+
+.checkbox-input {
+    width: auto;
+}
+
+.sidebar-header-top {
+    display: flex;
+    align-items: center;
+    justify-self: center;
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.menu-button {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    margin-right: 15px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.label-text {
+    margin-right: 10px;
+    font-weight: 500;
+}
+
+.checkbox-accent {
+    accent-color: #3B82F6;
+}
+
+.label-suffix {
+    margin-left: 5px;
+}
+
+.save-button-small {
+    font-size: 14px;
+    padding: 5px;
+}
+
+.slider-value-label {
+    text-align: center;
+    margin-top: 5px;
+}
+
+.scene-content {
+    padding-left: 0;
+}
+
+.icon-circle-green {
+    background: #2FBF71;
+}
+
+.icon-filter-distance {
+    filter: invert(58%) sepia(61%) saturate(452%) hue-rotate(97deg) brightness(91%) contrast(92%);
+}
+
+.icon-filter-profile {
+    filter: invert(87%) sepia(86%) saturate(1495%) hue-rotate(359deg) brightness(102%) contrast(104%);
+}
+
+.tree-icon-img {
+    width: 16px;
+    height: 16px;
+}
+
+.tree-spacer {
+    width: 21px;
+}
+
+.elevation-range-inputs {
+    display: flex;
+    gap: 5px;
+}
+
+.range-input {
+    width: 100%;
+}
+
+.checkbox-input {
+    width: auto;
+}
+
+.sidebar-header-top {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.menu-button {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    margin-right: 15px;
 }
