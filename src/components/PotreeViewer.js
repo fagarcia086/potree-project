@@ -62,6 +62,17 @@ const PotreeViewer = () => {
             // Load Point Clouds
             loadAllPointClouds(pViewer);
 
+            // Initialize Custom Annotation Tool
+            if (typeof window.initAnnotationTool === 'function') {
+                console.log('Initializing Custom Annotation Tool...');
+                window.initAnnotationTool(pViewer, "1", true);
+                
+                // Optional: Load existing annotations
+                if (typeof window.loadAnnotationsFromServer === 'function') {
+                    window.loadAnnotationsFromServer();
+                }
+            }
+
             setViewer(pViewer);
             console.log('Potree Viewer initialized successfully');
         } catch(e) {

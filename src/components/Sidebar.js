@@ -195,10 +195,15 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
                   <option value="color">RGB</option>
                   <option value="elevation">Elevation</option>
                   <option value="intensity">Intensity</option>
+                  <option value="intensity gradient">Intensity Gradient</option>
                   <option value="classification">Classification</option>
-                  <option value="returnNumber">Return Number</option>
-                  <option value="sourceID">Source ID</option>
+                  <option value="return number">Return Number</option>
+                  <option value="source id">Source ID</option>
+                  <option value="gps time">GPS Time</option>
                   <option value="normal">Normal</option>
+                  <option value="matcap">Matcap</option>
+                  <option value="indices">Indices</option>
+                  <option value="level of detail">Level of Detail</option>
                   <option value="composite">Composite</option>
                 </select>
               </div>
@@ -397,8 +402,19 @@ const Sidebar = ({ viewer }) => {
   // Scene State
   const [pointclouds, setPointclouds] = useState([]);
   const [measurements, setMeasurements] = useState([]);
+  const [volumes, setVolumes] = useState([]);
   const [annotations, setAnnotations] = useState([]);
   const [activePointCloud, setActivePointCloud] = useState(null);
+
+  // Overlays Hierarchy State
+  const [overlays, setOverlays] = useState([
+    {
+      id: "vectors",
+      name: "Vectors",
+      visible: true,
+      children: [],
+    },
+  ]);
 
   // Force update helper
   const [, updateState] = useState();
@@ -420,6 +436,31 @@ const Sidebar = ({ viewer }) => {
     const updateScene = () => {
       setPointclouds([...viewer.scene.pointclouds]);
       setMeasurements([...viewer.scene.measurements, ...viewer.scene.profiles]);
+      const currentVolumes = [...viewer.scene.volumes];
+      setVolumes(currentVolumes);
+
+      // Sync hierarchy with Potree volumes (remove if volume was deleted elsewhere)
+      setOverlays(prev => {
+        const syncNode = (node) => {
+          if (node.children) {
+            node.children = node.children.filter(child => {
+              if (child.potreeObject) {
+                return currentVolumes.includes(child.potreeObject);
+              }
+              syncNode(child);
+              return true;
+            });
+          }
+        };
+        const newOverlays = [...prev].filter(item => {
+          if (item.potreeObject) {
+            return currentVolumes.includes(item.potreeObject);
+          }
+          syncNode(item);
+          return true;
+        });
+        return newOverlays;
+      });
 
       // Annotations are a bit different, need to traverse
       const anns = [];
@@ -433,6 +474,8 @@ const Sidebar = ({ viewer }) => {
     viewer.scene.addEventListener("pointcloud_removed", updateScene);
     viewer.scene.addEventListener("measurement_added", updateScene);
     viewer.scene.addEventListener("measurement_removed", updateScene);
+    viewer.scene.addEventListener("volume_added", updateScene);
+    viewer.scene.addEventListener("volume_removed", updateScene);
     viewer.scene.addEventListener("profile_added", updateScene);
     viewer.scene.addEventListener("profile_removed", updateScene);
     viewer.scene.annotations.addEventListener("annotation_added", updateScene);
@@ -455,6 +498,8 @@ const Sidebar = ({ viewer }) => {
         viewer.scene.removeEventListener("pointcloud_removed", updateScene);
         viewer.scene.removeEventListener("measurement_added", updateScene);
         viewer.scene.removeEventListener("measurement_removed", updateScene);
+        viewer.scene.removeEventListener("volume_added", updateScene);
+        viewer.scene.removeEventListener("volume_removed", updateScene);
         viewer.scene.removeEventListener("profile_added", updateScene);
         viewer.scene.removeEventListener("profile_removed", updateScene);
         viewer.scene.annotations.removeEventListener(
@@ -531,14 +576,149 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startAnnotation = () => {
-    // Need to check if annotationTool exists, might be part of viewer or need custom implementation
-    // Potree 1.8 has viewer.annotationTool
-    // For now, let's assume we can add a basic annotation
-    // Or trigger the same logic as Potree's toolbar
+    // Use the custom annotation tool's toggle function if available
+    if (typeof window.toggleAnnotationMode === 'function') {
+      window.toggleAnnotationMode();
+    } else {
+      // Fallback to default Potree annotation tool
+      viewer.annotationTool.startInsertion();
+    }
+  };
 
-    // This simulates the behavior of the annotation tool button in Potree
-    // which starts the insertion mode for annotations
-    viewer.annotationTool.startInsertion();
+  const startVolumeInsertion = () => {
+    const volume = viewer.volumeTool.startInsertion();
+    // When volume is added, it will trigger the 'volume_added' event which updates 'volumes' state
+    // We can then find it and add it to our overlays hierarchy if needed, 
+    // or just let it be handled by the volumes list.
+    // The user wants hierarchy, so let's add it to the root of overlays.
+    
+    // We'll use a listener or a timeout to catch the new volume since startInsertion is async-ish
+    const onVolumeAdded = (e) => {
+      const newVolume = e.volume;
+      setOverlays(prev => [
+        ...prev,
+        {
+          id: newVolume.uuid,
+          name: newVolume.name || "Volume",
+          visible: true,
+          potreeObject: newVolume
+        }
+      ]);
+      viewer.scene.removeEventListener("volume_added", onVolumeAdded);
+    };
+    viewer.scene.addEventListener("volume_added", onVolumeAdded);
+  };
+
+  const addOverlayGroup = () => {
+    const name = prompt("Enter group name:");
+    if (name) {
+      setOverlays([
+        ...overlays,
+        {
+          id: Date.now().toString(),
+          name: name,
+          visible: true,
+          children: [],
+        },
+      ]);
+    }
+  };
+
+  const renderOverlays = (items) => {
+    return items.map((item) => (
+      <TreeItem
+        key={item.id}
+        label={item.name}
+        visible={item.visible}
+        onToggle={(v) => {
+          const updateVisibility = (node, visibility) => {
+            node.visible = visibility;
+            if (node.potreeObject) {
+              node.potreeObject.visible = visibility;
+            }
+            if (node.children) {
+              node.children.forEach((child) =>
+                updateVisibility(child, visibility),
+              );
+            }
+          };
+
+          const newOverlays = [...overlays];
+          const findAndUpdate = (list) => {
+            for (let i = 0; i < list.length; i++) {
+              if (list[i].id === item.id) {
+                updateVisibility(list[i], v);
+                return true;
+              }
+              if (list[i].children && findAndUpdate(list[i].children)) {
+                return true;
+              }
+            }
+            return false;
+          };
+          findAndUpdate(newOverlays);
+          setOverlays(newOverlays);
+          forceUpdate();
+        }}
+        action={
+          <div style={{ display: "flex", gap: "5px" }}>
+            {item.children && (
+              <div
+                className="add-button"
+                title="Add Sub-item"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const name = prompt("Enter sub-item name:");
+                  if (name) {
+                    item.children.push({
+                      id: Date.now().toString(),
+                      name: name,
+                      visible: true,
+                      children: [],
+                    });
+                    setOverlays([...overlays]);
+                  }
+                }}
+              >
+                +
+              </div>
+            )}
+            <div
+              className="delete-button"
+              title="Delete"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (window.confirm(`Delete ${item.name}?`)) {
+                  if (item.potreeObject) {
+                    viewer.scene.removeVolume(item.potreeObject);
+                  }
+
+                  const removeNode = (list) => {
+                    for (let i = 0; i < list.length; i++) {
+                      if (list[i].id === item.id) {
+                        list.splice(i, 1);
+                        return true;
+                      }
+                      if (list[i].children && removeNode(list[i].children)) {
+                        return true;
+                      }
+                    }
+                    return false;
+                  };
+                  const newOverlays = [...overlays];
+                  removeNode(newOverlays);
+                  setOverlays(newOverlays);
+                }
+              }}
+            >
+              ×
+            </div>
+          </div>
+        }
+      >
+        {item.children && renderOverlays(item.children)}
+      </TreeItem>
+    ));
   };
 
   const saveProject = () => {
@@ -705,6 +885,14 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Cross-Section</span>
                   </li>
+                  <li className="tool-item" onClick={startAnnotation}>
+                    <img
+                      src={`${Potree.resourcePath}/icons/annotation.svg`}
+                      className="tool-icon icon-filter-annotation"
+                      alt=""
+                    />
+                    <span>Annotation</span>
+                  </li>
                 </ul>
               </Section>
 
@@ -850,11 +1038,29 @@ const Sidebar = ({ viewer }) => {
                     ))}
                   </TreeItem>
 
-                  {/* Overlays (Placeholder for now as logic is complex) */}
+                  {/* Overlays Hierarchy */}
                   <TreeItem
                     label="Overlays"
-                    visible={true}
-                    onToggle={() => {}}
+                    visible={overlays.every((o) => o.visible)}
+                    onToggle={(v) => {
+                      const newOverlays = overlays.map((o) => {
+                        const updateNode = (node, visibility) => {
+                          node.visible = visibility;
+                          if (node.potreeObject) {
+                            node.potreeObject.visible = visibility;
+                          }
+                          if (node.children) {
+                            node.children.forEach((c) =>
+                              updateNode(c, visibility),
+                            );
+                          }
+                          return node;
+                        };
+                        return updateNode({ ...o }, v);
+                      });
+                      setOverlays(newOverlays);
+                      forceUpdate();
+                    }}
                     icon={
                       <img
                         src={`${Potree.resourcePath}/icons/volume.svg`}
@@ -863,15 +1069,32 @@ const Sidebar = ({ viewer }) => {
                       />
                     }
                     action={
-                      <div className="add-button" title="Add Overlay">
-                        +
+                      <div style={{ display: "flex", gap: "5px" }}>
+                        <div
+                          className="add-button"
+                          title="Add Volume (Potree functionality)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startVolumeInsertion();
+                          }}
+                        >
+                          +
+                        </div>
+                        <div
+                          className="add-button"
+                          title="Add Group"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            addOverlayGroup();
+                          }}
+                          style={{ fontSize: "12px" }}
+                        >
+                          📁
+                        </div>
                       </div>
                     }
-                    onAction={() =>
-                      alert("Add Overlay logic to be implemented")
-                    }
                   >
-                    {/* Overlay items would go here */}
+                    {renderOverlays(overlays)}
                   </TreeItem>
 
                   {/* Measurements */}
@@ -920,6 +1143,7 @@ const Sidebar = ({ viewer }) => {
         className={`sidebar-toggle-button ${isVisible ? "expanded" : ""}`}
         onClick={() => setIsVisible(!isVisible)}
         title={isVisible ? "Collapse Sidebar" : "Expand Sidebar"}
+        style={{ flexShrink: 0 }}
       >
         <svg
           width="24"
