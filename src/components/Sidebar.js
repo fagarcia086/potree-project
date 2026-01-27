@@ -85,7 +85,13 @@ const TreeItem = ({
         </div>
 
         {action && (
-          <div className="tree-action" onClick={onAction}>
+          <div
+            className="tree-action"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction && onAction(e);
+            }}
+          >
             {action}
           </div>
         )}
@@ -332,27 +338,6 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
           </div>
         </div>
       </div>
-      <div
-        className={`sidebar-toggle-button ${isVisible ? "expanded" : ""}`}
-        onClick={() => setIsVisible(!isVisible)}
-        title={isVisible ? "Collapse Sidebar" : "Expand Sidebar"}
-        style={{ flexShrink: 0 }}
-      >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-      </div>
     </div>
   );
 };
@@ -415,6 +400,13 @@ const Sidebar = ({ viewer }) => {
       children: [],
     },
   ]);
+
+  const [rootVisibility, setRootVisibility] = useState({
+    pointclouds: true,
+    annotations: true,
+    overlays: true,
+    measurements: true,
+  });
 
   // Force update helper
   const [, updateState] = useState();
@@ -567,7 +559,36 @@ const Sidebar = ({ viewer }) => {
       showDistances: true,
       showArea: false,
       closed: false,
-      name: "Measure Distance",
+      name: "Distance",
+    });
+  };
+
+  const startAreaMeasurement = () => {
+    viewer.measuringTool.startInsertion({
+      showDistances: true,
+      showArea: true,
+      closed: true,
+      name: "Area",
+    });
+  };
+
+  const startAngleMeasurement = () => {
+    viewer.measuringTool.startInsertion({
+      showDistances: false,
+      showAngles: true,
+      closed: false,
+      maxMarkers: 3,
+      name: "Angle",
+    });
+  };
+
+  const startHeightMeasurement = () => {
+    viewer.measuringTool.startInsertion({
+      showDistances: false,
+      showHeight: true,
+      closed: false,
+      maxMarkers: 2,
+      name: "Height",
     });
   };
 
@@ -875,7 +896,31 @@ const Sidebar = ({ viewer }) => {
                       className="tool-icon icon-filter-distance"
                       alt=""
                     />
-                    <span>Measure Distance</span>
+                    <span>Distance</span>
+                  </li>
+                  <li className="tool-item" onClick={startAreaMeasurement}>
+                    <img
+                      src={`${Potree.resourcePath}/icons/area.svg`}
+                      className="tool-icon icon-filter-area"
+                      alt=""
+                    />
+                    <span>Area</span>
+                  </li>
+                  <li className="tool-item" onClick={startAngleMeasurement}>
+                    <img
+                      src={`${Potree.resourcePath}/icons/angle.png`}
+                      className="tool-icon icon-filter-angle"
+                      alt=""
+                    />
+                    <span>Angle</span>
+                  </li>
+                  <li className="tool-item" onClick={startHeightMeasurement}>
+                    <img
+                      src={`${Potree.resourcePath}/icons/height.svg`}
+                      className="tool-icon icon-filter-height"
+                      alt=""
+                    />
+                    <span>Height</span>
                   </li>
                   <li className="tool-item" onClick={startProfile}>
                     <img
@@ -897,7 +942,7 @@ const Sidebar = ({ viewer }) => {
               </Section>
 
               {/* Profile Settings - Only visible when a profile is selected */}
-              {measurements.some((m) => m.name === "Cross-Section") && (
+              {measurements.some((m) => m instanceof Potree.Profile) && (
                 <div className="section">
                   <div className="section-header">Cross-Section Settings</div>
                   <div className="section-content">
@@ -918,13 +963,11 @@ const Sidebar = ({ viewer }) => {
                         className="range-input"
                       />
                     </div>
-                    <div className="control-group">
+                    <div className="control-group" style={{ display: 'flex', gap: '5px' }}>
                       <button
                         className="save-button save-button-small"
                         onClick={() => {
                           // Toggle 2D profile view
-                          // This typically requires Potree's ProfileWindow which might need to be implemented or accessed
-                          // For now, let's try to access the existing one if available
                           if (viewer.profileWindow) {
                             viewer.profileWindow.show();
                             // Select the first profile if any
@@ -942,6 +985,20 @@ const Sidebar = ({ viewer }) => {
                       >
                         Show 2D Profile
                       </button>
+                      <button
+                        className="save-button save-button-small"
+                        onClick={() => {
+                          // Toggle 3D profile (clipping)
+                          if (viewer.clipTask === Potree.ClipTask.SHOW_INSIDE) {
+                            viewer.setClipTask(Potree.ClipTask.NONE);
+                          } else {
+                            viewer.setClipTask(Potree.ClipTask.SHOW_INSIDE);
+                          }
+                          forceUpdate();
+                        }}
+                      >
+                        {viewer.clipTask === Potree.ClipTask.SHOW_INSIDE ? "Hide 3D Profile" : "Show 3D Profile"}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -953,10 +1010,17 @@ const Sidebar = ({ viewer }) => {
                   {/* Point Clouds Hierarchy */}
                   <TreeItem
                     label="Point Clouds"
-                    visible={pointclouds.every((pc) => pc.visible)}
+                    visible={rootVisibility.pointclouds}
                     onToggle={(v) => {
-                      // Root toggle still affects all pointclouds for convenience
-                      pointclouds.forEach((pc) => (pc.visible = v));
+                      setRootVisibility((prev) => ({ ...prev, pointclouds: v }));
+                      pointclouds.forEach((pc) => {
+                        pc.visible = v;
+                        if (pc.subLayersVisible) {
+                          Object.keys(pc.subLayersVisible).forEach((k) => {
+                            pc.subLayersVisible[k] = v;
+                          });
+                        }
+                      });
                       forceUpdate();
                     }}
                     icon={
@@ -973,19 +1037,30 @@ const Sidebar = ({ viewer }) => {
                       if (pc.subLayersVisible === undefined) {
                         pc.subLayersVisible = { sub1: true };
                       }
-                      
+
                       return (
                         <TreeItem
                           key={pc.uuid || i}
                           label={pc.name || `Layer Name ${i + 1}`}
                           visible={pc.visible}
                           onToggle={(v) => {
-                            // Only toggle the main layer, not sub-layers
                             pc.visible = v;
+                            // Also toggle children by default when parent is toggled
+                            if (pc.subLayersVisible) {
+                              Object.keys(pc.subLayersVisible).forEach((k) => {
+                                pc.subLayersVisible[k] = v;
+                              });
+                            }
                             forceUpdate();
                           }}
                           icon={
-                            <svg className="tree-icon-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <svg
+                              className="tree-icon-img"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
                               <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                             </svg>
                           }
@@ -1009,8 +1084,12 @@ const Sidebar = ({ viewer }) => {
                   {/* Annotations */}
                   <TreeItem
                     label="Annotations"
-                    visible={true} // Simplified
-                    onToggle={() => {}}
+                    visible={rootVisibility.annotations}
+                    onToggle={(v) => {
+                      setRootVisibility((prev) => ({ ...prev, annotations: v }));
+                      annotations.forEach((ann) => (ann.visible = v));
+                      forceUpdate();
+                    }}
                     icon={
                       <img
                         src={`${Potree.resourcePath}/icons/annotation.svg`}
@@ -1038,11 +1117,13 @@ const Sidebar = ({ viewer }) => {
                     ))}
                   </TreeItem>
 
-                  {/* Overlays Hierarchy */}
+                  {/* Overlays Hierarchy - Commented out for this project as requested */}
+                  {/* 
                   <TreeItem
                     label="Overlays"
-                    visible={overlays.every((o) => o.visible)}
+                    visible={rootVisibility.overlays}
                     onToggle={(v) => {
+                      setRootVisibility((prev) => ({ ...prev, overlays: v }));
                       const newOverlays = overlays.map((o) => {
                         const updateNode = (node, visibility) => {
                           node.visible = visibility;
@@ -1096,12 +1177,14 @@ const Sidebar = ({ viewer }) => {
                   >
                     {renderOverlays(overlays)}
                   </TreeItem>
+                  */}
 
                   {/* Measurements */}
                   <TreeItem
                     label="Measurements"
-                    visible={measurements.every((m) => m.visible)}
+                    visible={rootVisibility.measurements}
                     onToggle={(v) => {
+                      setRootVisibility((prev) => ({ ...prev, measurements: v }));
                       measurements.forEach((m) => (m.visible = v));
                       forceUpdate();
                     }}
@@ -1122,6 +1205,65 @@ const Sidebar = ({ viewer }) => {
                           m.visible = v;
                           forceUpdate();
                         }}
+                        action={
+                          <div style={{ display: "flex", gap: "5px" }}>
+                            {m instanceof Potree.Profile && (
+                              <>
+                                <div
+                                  className="tree-action-button"
+                                  title="Show 2D Profile"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (viewer.profileWindow) {
+                                      viewer.profileWindow.show();
+                                      viewer.profileWindowController.setProfile(m);
+                                    }
+                                  }}
+                                  style={{ cursor: 'pointer', fontSize: '14px' }}
+                                >
+                                  📈
+                                </div>
+                                <div
+                                  className="tree-action-button"
+                                  title="Show 3D Profile (Clipping)"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (viewer.clipTask === Potree.ClipTask.SHOW_INSIDE) {
+                                      viewer.setClipTask(Potree.ClipTask.NONE);
+                                    } else {
+                                      viewer.setClipTask(Potree.ClipTask.SHOW_INSIDE);
+                                    }
+                                    forceUpdate();
+                                  }}
+                                  style={{ 
+                                    cursor: 'pointer', 
+                                    fontSize: '14px',
+                                    color: viewer.clipTask === Potree.ClipTask.SHOW_INSIDE ? '#4CAF50' : 'inherit'
+                                  }}
+                                >
+                                  ✂️
+                                </div>
+                              </>
+                            )}
+                            <div
+                              className="delete-button"
+                              title="Delete Measurement"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.confirm(`Delete ${m.name}?`)) {
+                                  if (viewer.scene.measurements.includes(m)) {
+                                    viewer.scene.removeMeasurement(m);
+                                  } else if (viewer.scene.profiles.includes(m)) {
+                                    viewer.scene.removeProfile(m);
+                                  }
+                                  forceUpdate();
+                                }
+                              }}
+                            >
+                              ×
+                            </div>
+                          </div>
+                        }
                       />
                     ))}
                   </TreeItem>

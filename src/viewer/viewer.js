@@ -206,6 +206,7 @@ export class Viewer extends EventDispatcher{
 			}, false);
 		}
 
+		/*
 		{
 			this.overlay = new THREE.Scene();
 			this.overlayCamera = new THREE.OrthographicCamera(
@@ -214,6 +215,7 @@ export class Viewer extends EventDispatcher{
 				-1000, 1000
 			);
 		}
+		*/
 		
 		this.pRenderer = new Renderer(this.renderer);
 		
@@ -2119,7 +2121,7 @@ export class Viewer extends EventDispatcher{
 		pRenderer.clear();
 
 		pRenderer.render(this.renderer);
-		this.renderer.render(this.overlay, this.overlayCamera);
+		// this.renderer.render(this.overlay, this.overlayCamera);
 	}
 	
 	render(){

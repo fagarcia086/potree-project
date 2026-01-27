@@ -55,6 +55,33 @@ const PotreeViewer = () => {
             // Pretend GUI is loaded to prevent core Potree from complaining
             pViewer.guiLoaded = true;
 
+            // Initialize Profile Window (minimal GUI component needed for cross-sections)
+            const profileHtmlPath = new URL(`${Potree.scriptPath}/profile.html`).href;
+            console.log('Loading profile window from:', profileHtmlPath);
+            
+            // Use jQuery to load the profile HTML and initialize the ProfileWindow
+            // We need to wrap it in a div first, then append its children to body
+            $('<div style="display:none">').load(profileHtmlPath, function() {
+                const elProfile = $(this);
+                $(document.body).append(elProfile.children());
+                
+                // Initialize ProfileWindow and Controller on the viewer instance
+                pViewer.profileWindow = new Potree.ProfileWindow(pViewer);
+                pViewer.profileWindowController = new Potree.ProfileWindowController(pViewer);
+
+                // Make the profile window draggable and resizable using jQuery UI
+                $('#profile_window').draggable({
+                    handle: $('#profile_titlebar'),
+                    containment: $(document.body)
+                });
+                $('#profile_window').resizable({
+                    containment: $(document.body),
+                    handles: 'n, e, s, w'
+                });
+                
+                console.log('Profile window initialized successfully');
+            });
+
             // Initialize minimal components needed for viewer loop to function correctly
             // Some parts of Potree expect certain UI elements or sliders to exist
             // We can stub the necessary parts if the full sidebar isn't used
