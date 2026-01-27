@@ -898,6 +898,7 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Distance</span>
                   </li>
+                  {/* 
                   <li className="tool-item" onClick={startAreaMeasurement}>
                     <img
                       src={`${Potree.resourcePath}/icons/area.svg`}
@@ -922,6 +923,7 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Height</span>
                   </li>
+                  */}
                   <li className="tool-item" onClick={startProfile}>
                     <img
                       src={`${Potree.resourcePath}/icons/profile.svg`}
