@@ -16,6 +16,21 @@ const itemsToCopy = [
   'resources'
 ];
 
+// Special handling for annotation tool
+const annotationToolSrc = path.join(__dirname, '..', 'src', 'viewer', 'annotation-tool.js');
+const annotationToolDest = path.join(publicDir, 'libs', 'annotation-tool.js');
+
+if (fs.existsSync(annotationToolSrc)) {
+  const libsDir = path.join(publicDir, 'libs');
+  if (!fs.existsSync(libsDir)) {
+    fs.mkdirSync(libsDir, { recursive: true });
+  }
+  fs.copyFileSync(annotationToolSrc, annotationToolDest);
+  console.log('Copied annotation-tool.js to public/libs/');
+} else {
+  console.log('Warning: src/viewer/annotation-tool.js not found');
+}
+
 // Function to copy directory recursively
 function copyDir(src, dest) {
   if (!fs.existsSync(dest)) {

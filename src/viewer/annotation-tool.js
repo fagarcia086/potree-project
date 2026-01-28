@@ -1,5 +1,4 @@
-
-// annotation-tool.js
+// annotation-tool.js v1.1.0 - Enhanced with robust Vector3 handling
 // Full-featured Potree annotation tool with Text/Image/Video + MVC backend + your createVideoCard()
 
 // ================================================================
@@ -21,7 +20,7 @@ let annotationTool = {
         image: '<i class="fas fa-image text-success" title="Image"></i>',
         video: '<i class="fas fa-video text-danger" title="Video"></i>'
     },
-    apiBaseUrl: "/ThreeDViewers"
+    apiBaseUrl: window.location.origin + "/ThreeDViewers"
 };
 
 if(typeof elementFullscreen !== 'function'){
@@ -49,11 +48,13 @@ function setImage(imagePath, title) {
     }
 }
 // ———————————————————————— UI & MODAL ————————————————————————
-function initAnnotationTool(viewer,viewerId,userCanEdit) {
+function initAnnotationTool(viewer,viewerId,userCanEdit, showFloatingButton = false) {
     annotationTool.viewer = viewer;
     annotationTool.viewerId = viewerId;
     if (userCanEdit) {
-        createAnnotationButton();
+        if (showFloatingButton) {
+            createAnnotationButton();
+        }
         createAnnotationModal();
         bindClickEvents();
     }
@@ -93,9 +94,11 @@ function showStatus(msg) {
 
 // Get the real-world offset Potree uses internally
 function getPotreeOffset() {
-    return annotationTool.viewer.scene.scene.translation || 
-           annotationTool.viewer.scene.getSceneTranslation() || 
-           new THREE.Vector3(0, 0, 0);
+    const scene = annotationTool.viewer.scene;
+    const translation = (scene.getSceneTranslation && typeof scene.getSceneTranslation === 'function') 
+        ? scene.getSceneTranslation() 
+        : (scene.scene.translation || new THREE.Vector3(0, 0, 0));
+    return translation;
 }
 // ———————————————————————— LIVE HOVER + PERFECT POSITION (NO OVERRIDE) ————————————————————————
 let hoverInterval = null;
@@ -112,15 +115,30 @@ function startLiveAnnotationHover() {
             return;
         }
 
-        // This is the REAL hover point used by the Measure tool tooltip
-        const hoverPoint = viewer.measure?.hoverPoint || viewer.measure?.lastHoverPoint;
+        const viewer = annotationTool.viewer;
+        let hoverPoint = null;
+
+        // Try to get hover point from Potree's input handler
+        if (viewer.inputHandler && typeof viewer.inputHandler.getMousePointCloudIntersection === 'function') {
+            const hit = viewer.inputHandler.getMousePointCloudIntersection();
+            if (hit) {
+                // hit.location is the Vector3 position, hit.point is the point object
+                hoverPoint = { position: hit.location || (hit.point && hit.point.position ? hit.point.position : hit.point) };
+            }
+        }
 
         if (hoverPoint && hoverPoint.position) {
-            // EXACT SAME POSITION AS MEASURE TOOL TOOLTIP
-            const worldPos = hoverPoint.position.clone().add(viewer.scene.getSceneTranslation());
+            // Ensure we have a valid Vector3 with a clone method
+            const pos = ensureVector3(hoverPoint.position);
+            
+            // POTREE INTERNAL COORDINATES
+            annotationTool.currentPosition = pos.clone();
 
-            annotationTool.currentPosition = worldPos.clone();
-
+            // DISPLAY COORDINATES (WORLD)
+            const translation = (viewer.scene.getSceneTranslation && typeof viewer.scene.getSceneTranslation === 'function') 
+                ? viewer.scene.getSceneTranslation() 
+                : (viewer.scene.scene.translation || new THREE.Vector3(0, 0, 0));
+            const worldPos = pos.clone().add(translation);
             showStatus(`X: ${worldPos.x.toFixed(3)}  Y: ${worldPos.y.toFixed(3)}  Z: ${worldPos.z.toFixed(3)}`);
         } else {
             showStatus("Hover over point cloud");
@@ -131,8 +149,23 @@ function startLiveAnnotationHover() {
 // SAFEGUARD – ensure position is always a valid Vector3
 function ensureVector3(pos) {
     if (!pos) return new THREE.Vector3(0, 0, 0);
-    if (Array.isArray(pos)) return new THREE.Vector3().fromArray(pos);
-    if (pos.isVector3) return pos.clone();
+    
+    // Case 1: Object with x, y, z properties (includes Vector3)
+    if (pos.x !== undefined && pos.y !== undefined && pos.z !== undefined) {
+        return new THREE.Vector3(Number(pos.x), Number(pos.y), Number(pos.z));
+    }
+    
+    // Case 2: Object with a position property (common in Potree hits)
+    if (pos.position) {
+        return ensureVector3(pos.position);
+    }
+    
+    // Case 3: Array [x, y, z]
+    if (Array.isArray(pos) && pos.length >= 3) {
+        return new THREE.Vector3(Number(pos[0]), Number(pos[1]), Number(pos[2]));
+    }
+    
+    console.warn("ensureVector3: Could not determine position format, returning zero vector", pos);
     return new THREE.Vector3(0, 0, 0);
 }
 
@@ -150,8 +183,12 @@ function createAnnotationButton() {
 
 function toggleAnnotationMode() {
     annotationTool.enabled = !annotationTool.enabled;
-    annotationTool.button.classList.toggle("btn-success", annotationTool.enabled);
-    annotationTool.button.classList.toggle("btn-primary", !annotationTool.enabled);
+    
+    if (annotationTool.button) {
+        annotationTool.button.classList.toggle("btn-success", annotationTool.enabled);
+        annotationTool.button.classList.toggle("btn-primary", !annotationTool.enabled);
+    }
+    
     annotationTool.viewer.renderer.domElement.style.cursor = annotationTool.enabled ? "crosshair" : "default";
     // THIS IS THE KEY LINE
     document.body.classList.toggle("annotation-mode-active", annotationTool.enabled);
@@ -277,36 +314,52 @@ function onCanvasClick(event) {
     if (annotationTool.modal && annotationTool.modal._isShown) return;
     if (!annotationTool.enabled) return;
 
+    // Only handle left clicks
+    if (event.button !== 0) return;
+
     event.preventDefault();
     event.stopPropagation();
 
     const viewer = annotationTool.viewer;
-    const camera = viewer.scene.getActiveCamera();
-    const domElement = viewer.renderer.domElement;
-
-    const rect = domElement.getBoundingClientRect();
-    const mouse = new THREE.Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
+    
+    // Try Potree's optimized picking first
+    let hit = null;
+    if (viewer.inputHandler && typeof viewer.inputHandler.getMousePointCloudIntersection === 'function') {
+        const mouse = {
+            x: ((event.clientX - viewer.renderer.domElement.offsetLeft) / viewer.renderer.domElement.clientWidth) * 2 - 1,
+            y: -((event.clientY - viewer.renderer.domElement.offsetTop) / viewer.renderer.domElement.clientHeight) * 2 + 1
+        };
+        
+        // Some Potree versions expect a mouse object, some expect the event
+        hit = viewer.inputHandler.getMousePointCloudIntersection(event);
+    }
 
     // Fallback: Manual intersection (same as Utils.getMousePointCloudIntersection)
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(mouse, camera);
+    if (!hit) {
+        const camera = viewer.scene.getActiveCamera();
+        const domElement = viewer.renderer.domElement;
+        const rect = domElement.getBoundingClientRect();
+        const mouse = new THREE.Vector2(
+            ((event.clientX - rect.left) / rect.width) * 2 - 1,
+            -((event.clientY - rect.top) / rect.height) * 2 + 1
+        );
 
-    let hit = null;
-    for (const pc of viewer.scene.pointclouds) {
-        if (!pc.visible) continue;
-        const intersects = raycaster.intersectObject(pc, true);
-        if (intersects.length > 0) {
-            hit = intersects[0];
-            break;
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, camera);
+
+        for (const pc of viewer.scene.pointclouds) {
+            if (!pc.visible) continue;
+            const intersects = raycaster.intersectObject(pc, true);
+            if (intersects.length > 0) {
+                hit = intersects[0];
+                break;
+            }
         }
     }
 
     if (hit) {
-        const position = hit.point.clone();
-        annotationTool.currentPosition = position;
+        const position = ensureVector3(hit.location || hit.point);
+        annotationTool.currentPosition = position.clone();
         openAddModal(position);
         showStatus(`Captured: X: ${position.x.toFixed(3)} Y: ${position.y.toFixed(3)} Z: ${position.z.toFixed(3)}`);
     } else {
@@ -355,8 +408,7 @@ function editAnnotation(e, dbId) {
 
 // ———————————————————————— OPEN EDIT MODAL (FULLY POPULATED) ————————————————————————
 function openEditModal(ann) {
-    if (!annotationTool.enabled) return;
-
+    // Removed !annotationTool.enabled check to allow editing from sidebar list
     annotationTool.isEdit = true;
     annotationTool.currentAnnotation = ann;
 
@@ -397,109 +449,95 @@ function saveAnnotation() {
         return alert("Please select an image!");
     }
 
-    const formData = new FormData();
-    formData.append("Title", title);
-    formData.append("Type", type);
-    formData.append("ThreeDViewerId", annotationTool.viewerId);
-
+    // LOCAL MODE: No backend calls
+    const mockId = annotationTool.isEdit ? annotationTool.currentAnnotation.dbId : "local_" + Date.now();
+    
+    // For images, we use a local preview URL if a new file is uploaded
+    let finalUrl = "";
     if (type === "text") {
-        formData.append("Content", document.getElementById("annDesc").value);
+        finalUrl = document.getElementById("annDesc").value;
     } else if (type === "video") {
-        const url = document.getElementById("annVideoUrl").value.trim();
-        if (!url) return alert("Video URL required");
-        formData.append("Content", url);
+        finalUrl = document.getElementById("annVideoUrl").value.trim();
+        if (!finalUrl) return alert("Video URL required");
     } else if (type === "image") {
-        if (file) formData.append("file", file);
-        if (annotationTool.isEdit) formData.append("Content", annotationTool.currentAnnotation.rawContent);
+        if (file) {
+            finalUrl = URL.createObjectURL(file); // Temporary local URL
+        } else if (annotationTool.isEdit) {
+            finalUrl = annotationTool.currentAnnotation.rawContent;
+        }
     }
 
     if (!annotationTool.isEdit) {
-        formData.append("PositionX", annotationTool.currentPosition.x);
-        formData.append("PositionY", annotationTool.currentPosition.y);
-        formData.append("PositionZ", annotationTool.currentPosition.z);
+        let ann = new Potree.Annotation({
+            position: ensureVector3(annotationTool.currentPosition),
+            title: generateAnnotationTitle({ annotationType: type, title: title, dbId: mockId }),
+            description: "loading...",  // temporary
+            visible: true,
+            showTitle: true,
+            stickyDescription: true
+        });
+        ann.dbId = mockId;
+        ann.annotationType = type;
+        ann.rawContent = finalUrl;
+        ann.titleIsHtml = true;
+
+        annotationTool.viewer.scene.annotations.add(ann);
+        setAnnotationColor(ann);
+
+        setTimeout(() => {
+            ann.description = generateDescriptionHTML(type, finalUrl, title);
+        }, 100);
+
     } else {
-        formData.append("Id", annotationTool.currentAnnotation.dbId);
-        formData.append("PositionX", annotationTool.currentAnnotation.position.x);
-        formData.append("PositionY", annotationTool.currentAnnotation.position.y);
-        formData.append("PositionZ", annotationTool.currentAnnotation.position.z);
+        const ann = annotationTool.currentAnnotation;
+        ann.title = generateAnnotationTitle({ annotationType: type, title: title, dbId: mockId });
+        ann.rawContent = finalUrl;
+        ann.description = generateDescriptionHTML(type, finalUrl, title);
     }
 
-    fetch(annotationTool.apiBaseUrl + (annotationTool.isEdit ? "/UpdateAnnotation" : "/CreateAnnotation"), {
-        method: "POST",
-        body: formData
-    })
-    .then(r => r.json())
-    .then(resp => {
-        if (!resp.success) throw new Error(resp.message || "Save failed");
-
-        const finalUrl = type === "image" ? resp.url : 
-                        (type === "video" ? document.getElementById("annVideoUrl").value : 
-                         document.getElementById("annDesc").value);
-
-        if (!annotationTool.isEdit) {
-            let ann = new Potree.Annotation({
-                position: ensureVector3(annotationTool.currentPosition),
-                title: generateAnnotationTitle({ annotationType: type, title: title, dbId: resp.id }),
-                description: "loading...",  // temporary
-                visible: true,
-                showTitle: true,
-                stickyDescription: true
-                
-            });
-            ann.dbId = resp.id;
-            ann.annotationType = type;
-            ann.rawContent = finalUrl;
-
-            // Add first
-            annotationTool.viewer.scene.annotations.add(ann);
-            setAnnotationColor(ann);
-
-            // Then force description update after render
-            setTimeout(() => {
-                ann.description = generateDescriptionHTML(type, finalUrl, title);
-            }, 100);
-
-        } else {
-            annotationTool.currentAnnotation.title = generateAnnotationTitle({ annotationType: type, title: title, dbId: resp.id });
-            annotationTool.currentAnnotation.rawContent = finalUrl;
-            annotationTool.currentAnnotation.description = generateDescriptionHTML(type, finalUrl, title);
-        }
-
-        if (annotationTool.enabled) {
-            $(".ann-edit-btn").show()
-        }
-        annotationTool.modal.hide();
-        showStatus("Saved successfully!");
-    })
-    .catch(err => alert("Error: " + err.message));
+    if (annotationTool.enabled) {
+        $(".ann-edit-btn").show();
+    }
+    annotationTool.modal.hide();
+    showStatus("Saved locally!");
 }
 
 function deleteAnnotation() {
     if (!confirm("Delete permanently?")) return;
-    var currentdbId = annotationTool.currentAnnotation.dbId;
     const ann = annotationTool.currentAnnotation;
-    if (!ann || !ann.dbId) return;
-    fetch(annotationTool.apiBaseUrl + "/DeleteAnnotation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ annotationId: annotationTool.currentAnnotation.dbId })
-    })
-    .then(r => r.json())
-    .then(resp => {
-        if (resp.success) {
-            annotationTool.viewer.scene.removeAnnotation(ann);
-            ann.dispose();
-            
+    if (!ann) return;
+
+    // LOCAL MODE: Just remove from scene
+    annotationTool.viewer.scene.annotations.remove(ann);
+    // Potree annotation group doesn't have a direct removeAnnotation method usually, 
+    // but annotations is a THREE.Group or similar.
+    
+    // Try Potree specific removal if available
+    if (annotationTool.viewer.scene.removeAnnotation) {
+        annotationTool.viewer.scene.removeAnnotation(ann);
+    }
+
+    if (ann.dispose) ann.dispose();
+    
+    // Update Sidebar/JSTree if it exists
+    try {
+        if ($("#jstree_scene").length > 0 && $("#jstree_scene").jstree) {
             let annotationsRoot = $("#jstree_scene").jstree().get_json("annotations");
-            let jsonNode = annotationsRoot.children.find(child => child.data.uuid === ann.uuid);
-            if (jsonNode) {
-                const tree = $("#jstree_scene").jstree(true);
-                tree.delete_node(jsonNode.id);
+            if (annotationsRoot && annotationsRoot.children) {
+                let jsonNode = annotationsRoot.children.find(child => child.data && child.data.uuid === ann.uuid);
+                if (jsonNode) {
+                    const tree = $("#jstree_scene").jstree(true);
+                    tree.delete_node(jsonNode.id);
+                }
             }
-            $(".ann-edit-btn").show();
-            annotationTool.modal.hide();
         }
-    });
+    } catch (e) {
+        console.warn("Could not update sidebar tree:", e);
+    }
+
+    $(".ann-edit-btn").show();
+    annotationTool.modal.hide();
+    showStatus("Deleted locally!");
 }
 
 function setAnnotationColor(ann) {
@@ -537,9 +575,17 @@ function generateDescriptionHTML(type, content, title = "") {
         // Check if createVideoCard function exists
         if (typeof createVideoCard === 'function') {
             return createVideoCard(content, undefined, title || "Video");
+        } else if (typeof window.createVideoCard === 'function') {
+            return window.createVideoCard(content, undefined, title || "Video");
         } else {
             // Fallback: Simple video embed
-            return `<div class="text-center"><video controls style="max-width:100%;max-height:500px"><source src="${content}" type="video/mp4"></video></div>`;
+            return `<div class="text-center">
+                <video controls style="max-width:100%;max-height:500px">
+                    <source src="${content}" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <div class="mt-2"><a href="${content}" target="_blank" class="btn btn-sm btn-outline-light">Open Video in New Tab</a></div>
+            </div>`;
         }
     }
     return "";
@@ -551,13 +597,8 @@ function generateAnnotationTitle(ann) {
         .replace(/^(Text|Image|Video)\s*/, "")
         .replace(/<[^>]*>/g, "")
         .trim();
-    let annStyle = "";
-    if (!annotationTool.enabled) {
-        annStyle = "display:none; pointer-events: auto !important; margin-left: 10px; padding: 4px 9px; background: #0066cc; color: white; font-size: 11px; font-weight: bold; border-radius: 5px; cursor: pointer; user-select: none;";
-    }
-    else {
-        annStyle = "pointer-events: auto !important; margin-left: 10px; padding: 4px 9px; background: #0066cc; color: white; font-size: 11px; font-weight: bold; border-radius: 5px; cursor: pointer; user-select: none;";
-    }
+    const annStyle = "pointer-events: auto !important; margin-left: 10px; padding: 4px 9px; background: #0066cc; color: white; font-size: 11px; font-weight: bold; border-radius: 5px; cursor: pointer; user-select: none;";
+    
     return `
         <span class="ann-title-text">${annotationTool.iconMap[type]} ${cleanTitle}</span>
         <span 
@@ -572,35 +613,20 @@ function generateAnnotationTitle(ann) {
 }
 
 function loadAnnotationsFromServer() {
-    fetch(annotationTool.apiBaseUrl + "/GetAnnotations?viewerId=" + annotationTool.viewerId)
-        .then(r => r.json())
-        .then(data => {
-            data.forEach(d => {
-                let type = (d.Type || "text").toLowerCase();
-                let ann = new Potree.Annotation({
-                    position: ensureVector3([d.PositionX,d.PositionY,d.PositionZ]),
-                    title: generateAnnotationTitle({ annotationType: type, title: d.Title, dbId: d.Id }),
-                    visible: true,
-                    stickyDescription: true
-                    
-                });
-                ann.description = generateDescriptionHTML(type, d.Content, d.Title);
-                ann.dbId = d.Id;
-                ann.annotationType = type;
-                ann.rawContent = d.Content;
-                annotationTool.viewer.scene.annotations.add(ann);
-                setAnnotationColor(ann);
-            });
-        })
-        .catch(err => {
-            console.warn("Could not load annotations from server:", err);
-        });
+    console.log("Local mode: Skipping server load.");
 }
 
 // Export for use in other files
+window.initAnnotationTool = initAnnotationTool;
+window.toggleAnnotationMode = toggleAnnotationMode;
+window.loadAnnotationsFromServer = loadAnnotationsFromServer;
+window.annotationTool = annotationTool;
+window.editAnnotation = editAnnotation;
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         initAnnotationTool,
+        toggleAnnotationMode,
         loadAnnotationsFromServer,
         annotationTool
     };

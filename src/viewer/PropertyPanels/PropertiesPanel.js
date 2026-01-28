@@ -249,7 +249,9 @@ export class PropertiesPanel{
 			</div>
 		`);
 
-		panel.i18n();
+		if (panel.i18n) {
+			panel.i18n();
+		}
 		this.container.append(panel);
 
 		{ // POINT SIZE

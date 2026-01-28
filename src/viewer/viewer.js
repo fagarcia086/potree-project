@@ -1286,7 +1286,9 @@ export class Viewer extends EventDispatcher{
 				debug: false
 			}, function (t) {
 				// Start translation once everything is loaded
-				$('body').i18n();
+				if ($('body').i18n) {
+					$('body').i18n();
+				}
 			});
 
 			$(() => {
@@ -1335,7 +1337,9 @@ export class Viewer extends EventDispatcher{
 
 	setLanguage (lang) {
 		i18n.setLng(lang);
-		$('body').i18n();
+		if ($('body').i18n) {
+			$('body').i18n();
+		}
 	}
 
 	setServer (server) {

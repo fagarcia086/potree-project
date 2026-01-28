@@ -1,5 +1,5 @@
-/* global Potree */
-import React, { useState, useEffect, useCallback } from "react";
+/* global Potree, $ */
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import "./Sidebar.css";
 
 // SVG Icons as components
@@ -101,31 +101,47 @@ const TreeItem = ({
   );
 };
 
-const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
-  if (!pointcloud) return null;
+const PropertiesModal = ({ pointcloud, viewer, onClose }) => {
+  if (!pointcloud || !viewer) return null;
 
-  const material = pointcloud.material;
+  const containerRef = useRef(null);
+  const panelRef = useRef(null);
 
   // Draggable state
   const [position, setPosition] = useState({ x: 350, y: 100 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
-  // Local state for sliders to avoid jumpiness if needed,
-  // but direct mutation + forceUpdate is common in Three.js apps for performance
-  // We'll use a simple forceUpdate wrapper for the modal itself to show slider values updating
-  const [, setTick] = useState(0);
-  const update = () => {
-    setTick((t) => t + 1);
-    onUpdate();
-  };
+  useEffect(() => {
+    if (containerRef.current && viewer) {
+      // Use Potree's native PropertiesPanel
+      const panel = new Potree.PropertiesPanel($(containerRef.current), viewer);
+      panel.setScene(viewer.scene);
+      panel.set(pointcloud);
+      panelRef.current = panel;
+      
+      // Initial i18n if available
+      if (panel.i18n) {
+        panel.i18n();
+      }
+    }
+    
+    return () => {
+      if (panelRef.current) {
+        panelRef.current.set(null);
+      }
+    };
+  }, [pointcloud, viewer]);
 
   const handleMouseDown = (e) => {
-    setIsDragging(true);
-    setDragOffset({
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    });
+    // Only drag from header
+    if (e.target.closest('.modal-header')) {
+      setIsDragging(true);
+      setDragOffset({
+        x: e.clientX - position.x,
+        y: e.clientY - position.y,
+      });
+    }
   };
 
   const handleMouseMove = useCallback(
@@ -173,169 +189,8 @@ const PropertiesModal = ({ pointcloud, onClose, onUpdate }) => {
             &times;
           </button>
         </div>
-        <div className="modal-body">
-          <div className="property-group">
-            <label className="property-label">Name</label>
-            <input
-              className="property-input"
-              value={pointcloud.name}
-              onChange={(e) => {
-                pointcloud.name = e.target.value;
-                update();
-              }}
-            />
-          </div>
-
-          {material && (
-            <>
-              <div className="property-group">
-                <label className="property-label">Attribute</label>
-                <select
-                  className="property-input"
-                  value={material.activeAttributeName || "color"}
-                  onChange={(e) => {
-                    material.activeAttributeName = e.target.value;
-                    update();
-                  }}
-                >
-                  <option value="color">RGB</option>
-                  <option value="elevation">Elevation</option>
-                  <option value="intensity">Intensity</option>
-                  <option value="intensity gradient">Intensity Gradient</option>
-                  <option value="classification">Classification</option>
-                  <option value="return number">Return Number</option>
-                  <option value="source id">Source ID</option>
-                  <option value="gps time">GPS Time</option>
-                  <option value="normal">Normal</option>
-                  <option value="matcap">Matcap</option>
-                  <option value="indices">Indices</option>
-                  <option value="level of detail">Level of Detail</option>
-                  <option value="composite">Composite</option>
-                </select>
-              </div>
-
-              {material.activeAttributeName === "elevation" && (
-                <div className="property-group">
-                  <label className="property-label">Elevation Range</label>
-                  <div className="elevation-range-inputs">
-                    <input
-                      className="property-input"
-                      type="number"
-                      value={material.elevationRange[0].toFixed(2)}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) {
-                          material.elevationRange = [
-                            val,
-                            material.elevationRange[1],
-                          ];
-                          update();
-                        }
-                      }}
-                    />
-                    <input
-                      className="property-input"
-                      type="number"
-                      value={material.elevationRange[1].toFixed(2)}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) {
-                          material.elevationRange = [
-                            material.elevationRange[0],
-                            val,
-                          ];
-                          update();
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="property-group">
-                <label className="property-label">
-                  Point Size: {material.size.toFixed(2)}
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="10"
-                  step="0.1"
-                  value={material.size}
-                  onChange={(e) => {
-                    material.size = parseFloat(e.target.value);
-                    update();
-                  }}
-                  className="range-input"
-                />
-              </div>
-
-              <div className="property-group">
-                <label className="property-label">
-                  Opacity: {material.opacity.toFixed(2)}
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={material.opacity}
-                  onChange={(e) => {
-                    material.opacity = parseFloat(e.target.value);
-                    update();
-                  }}
-                  className="range-input"
-                />
-              </div>
-
-              <div className="property-group">
-                <label className="property-label">Point Shape</label>
-                <select
-                  className="property-input"
-                  value={material.shape}
-                  onChange={(e) => {
-                    material.shape = parseInt(e.target.value);
-                    update();
-                  }}
-                >
-                  <option value={0}>Square</option>
-                  <option value={1}>Circle</option>
-                  <option value={2}>Paraboloid</option>
-                </select>
-              </div>
-
-              <div className="property-group">
-                <label className="property-label">Point Sizing</label>
-                <select
-                  className="property-input"
-                  value={material.pointSizeType}
-                  onChange={(e) => {
-                    material.pointSizeType = parseInt(e.target.value);
-                    update();
-                  }}
-                >
-                  <option value={0}>Fixed</option>
-                  <option value={1}>Attenuated</option>
-                  <option value={2}>Adaptive</option>
-                </select>
-              </div>
-            </>
-          )}
-
-          <div className="property-group">
-            <div className="property-row">
-              <span>Visible</span>
-              <input
-                type="checkbox"
-                checked={pointcloud.visible}
-                onChange={(e) => {
-                  pointcloud.visible = e.target.checked;
-                  update();
-                }}
-                className="checkbox-input"
-              />
-            </div>
-          </div>
+        <div className="modal-body" ref={containerRef}>
+          {/* Potree native properties panel will be injected here */}
         </div>
       </div>
     </div>
@@ -385,10 +240,22 @@ const Sidebar = ({ viewer }) => {
   const [edlStrength, setEdlStrength] = useState(viewer.getEDLStrength());
 
   // Scene State
+  useEffect(() => {
+    const handleProfileInit = () => {
+      console.log("Profile window initialized event received");
+      forceUpdate();
+    };
+    window.addEventListener('potree_profile_initialized', handleProfileInit);
+    return () => {
+      window.removeEventListener('potree_profile_initialized', handleProfileInit);
+    };
+  }, []);
+
   const [pointclouds, setPointclouds] = useState([]);
   const [measurements, setMeasurements] = useState([]);
   const [volumes, setVolumes] = useState([]);
   const [annotations, setAnnotations] = useState([]);
+  const [isAnnotationModeActive, setIsAnnotationModeActive] = useState(false);
   const [activePointCloud, setActivePointCloud] = useState(null);
 
   // Overlays Hierarchy State
@@ -403,9 +270,9 @@ const Sidebar = ({ viewer }) => {
 
   const [rootVisibility, setRootVisibility] = useState({
     pointclouds: true,
+    measurements: true,
     annotations: true,
     overlays: true,
-    measurements: true,
   });
 
   // Force update helper
@@ -600,6 +467,10 @@ const Sidebar = ({ viewer }) => {
     // Use the custom annotation tool's toggle function if available
     if (typeof window.toggleAnnotationMode === 'function') {
       window.toggleAnnotationMode();
+      // Update local state to reflect global mode
+      if (window.annotationTool) {
+        setIsAnnotationModeActive(window.annotationTool.enabled);
+      }
     } else {
       // Fallback to default Potree annotation tool
       viewer.annotationTool.startInsertion();
@@ -932,7 +803,12 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Cross-Section</span>
                   </li>
-                  <li className="tool-item" onClick={startAnnotation}>
+                  <li
+                    className={`tool-item ${isAnnotationModeActive ? 'active' : ''}`}
+                    onClick={startAnnotation}
+                    title="Annotation"
+                    style={isAnnotationModeActive ? { backgroundColor: '#4040AD', color: 'white' } : {}}
+                  >
                     <img
                       src={`${Potree.resourcePath}/icons/annotation.svg`}
                       className="tool-icon icon-filter-annotation"
@@ -969,6 +845,12 @@ const Sidebar = ({ viewer }) => {
                       <button
                         className="save-button save-button-small"
                         onClick={() => {
+                          console.log('Show 2D Profile clicked', {
+                            hasViewer: !!viewer,
+                            hasProfileWindow: !!viewer.profileWindow,
+                            hasPotree: typeof Potree !== 'undefined',
+                            profiles: viewer.scene.profiles.length
+                          });
                           // Toggle 2D profile view
                           if (viewer.profileWindow) {
                             viewer.profileWindow.show();
@@ -979,9 +861,13 @@ const Sidebar = ({ viewer }) => {
                               );
                             }
                           } else {
-                            alert(
-                              "2D Profile Window not initialized in this custom viewer.",
-                            );
+                            // Check if it's currently being initialized
+                            const isInitializing = document.querySelector('#profile_window') !== null;
+                            if (isInitializing) {
+                              alert("2D Profile Window is still initializing (found #profile_window in DOM but viewer.profileWindow is null). Please wait a few seconds.");
+                            } else {
+                              alert(`2D Profile Window not initialized.\n- Potree available: ${typeof Potree !== 'undefined'}\n- #profile_window in DOM: ${document.querySelector('#profile_window') !== null}\n- Potree.ProfileWindow class exists: ${typeof Potree !== 'undefined' && typeof Potree.ProfileWindow === 'function'}`);
+                            }
                           }
                         }}
                       >
@@ -991,11 +877,12 @@ const Sidebar = ({ viewer }) => {
                         className="save-button save-button-small"
                         onClick={() => {
                           // Toggle 3D profile (clipping)
-                          if (viewer.clipTask === Potree.ClipTask.SHOW_INSIDE) {
-                            viewer.setClipTask(Potree.ClipTask.NONE);
-                          } else {
-                            viewer.setClipTask(Potree.ClipTask.SHOW_INSIDE);
-                          }
+                          const newTask = (viewer.clipTask === Potree.ClipTask.SHOW_INSIDE) 
+                            ? Potree.ClipTask.NONE 
+                            : Potree.ClipTask.SHOW_INSIDE;
+                          
+                          console.log(`Setting clipTask from ${viewer.clipTask} to ${newTask}`);
+                          viewer.setClipTask(newTask);
                           forceUpdate();
                         }}
                       >
@@ -1089,7 +976,7 @@ const Sidebar = ({ viewer }) => {
                     visible={rootVisibility.annotations}
                     onToggle={(v) => {
                       setRootVisibility((prev) => ({ ...prev, annotations: v }));
-                      annotations.forEach((ann) => (ann.visible = v));
+                      annotations.forEach((a) => (a.visible = v));
                       forceUpdate();
                     }}
                     icon={
@@ -1099,22 +986,51 @@ const Sidebar = ({ viewer }) => {
                         alt=""
                       />
                     }
-                    action={
-                      <div className="add-button" title="Add Annotation">
-                        +
-                      </div>
-                    }
-                    onAction={startAnnotation}
                   >
-                    {annotations.map((ann, i) => (
+                    {annotations.map((a) => (
                       <TreeItem
-                        key={i}
-                        label={ann.title}
-                        visible={ann.visible}
+                        key={a.uuid}
+                        label={a.title || "Annotation"}
+                        visible={a.visible}
                         onToggle={(v) => {
-                          ann.visible = v;
+                          a.visible = v;
                           forceUpdate();
                         }}
+                        action={
+                          <div style={{ display: "flex", gap: "5px" }}>
+                            <div
+                              className="tree-action-button"
+                              title="Edit"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.editAnnotation) {
+                                  window.editAnnotation(e, a.dbId);
+                                }
+                              }}
+                              style={{ cursor: 'pointer', fontSize: '12px' }}
+                            >
+                              ✏️
+                            </div>
+                            <div
+                              className="delete-button"
+                              title="Delete"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.confirm("Are you sure you want to delete this annotation?")) {
+                                  // The custom annotation tool handles deletion via API
+                                  // We can trigger it by opening the edit modal and then the user clicks delete,
+                                  // or we can expose a direct delete function.
+                                  // For now, let's use the edit modal approach which is safer.
+                                  if (window.editAnnotation) {
+                                    window.editAnnotation(e, a.dbId);
+                                  }
+                                }
+                              }}
+                            >
+                              ×
+                            </div>
+                          </div>
+                        }
                       />
                     ))}
                   </TreeItem>
@@ -1249,14 +1165,14 @@ const Sidebar = ({ viewer }) => {
                             )}
                             <div
                               className="delete-button"
-                              title="Delete Measurement"
+                              title="Delete"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                if (window.confirm(`Delete ${m.name}?`)) {
-                                  if (viewer.scene.measurements.includes(m)) {
-                                    viewer.scene.removeMeasurement(m);
-                                  } else if (viewer.scene.profiles.includes(m)) {
+                                if (window.confirm(`Are you sure you want to delete this ${m.name}?`)) {
+                                  if (m instanceof Potree.Profile) {
                                     viewer.scene.removeProfile(m);
+                                  } else {
+                                    viewer.scene.removeMeasurement(m);
                                   }
                                   forceUpdate();
                                 }
@@ -1278,8 +1194,8 @@ const Sidebar = ({ viewer }) => {
         {activePointCloud && (
           <PropertiesModal
             pointcloud={activePointCloud}
+            viewer={viewer}
             onClose={() => setActivePointCloud(null)}
-            onUpdate={forceUpdate}
           />
         )}
       </div>

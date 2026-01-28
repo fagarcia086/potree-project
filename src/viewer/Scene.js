@@ -431,6 +431,13 @@ export class Scene extends EventDispatcher{
 		return this.annotations;
 	};
 
+	getSceneTranslation() {
+		if (this.referenceFrame) {
+			return this.referenceFrame.position;
+		}
+		return new THREE.Vector3(0, 0, 0);
+	}
+
 	removeAnnotation(annotationToRemove) {
 		this.annotations.remove(annotationToRemove);
 	}

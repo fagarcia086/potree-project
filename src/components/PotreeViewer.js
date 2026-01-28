@@ -15,6 +15,14 @@ const PotreeViewer = () => {
             return;
         }
 
+        // Polyfill for i18n if jquery-i18next is not loaded
+        if (window.$ && !window.$.fn.i18n) {
+            window.$.fn.i18n = function() {
+                return this;
+            };
+            console.log('Added dummy $.fn.i18n polyfill');
+        }
+
         try {
             console.log('Initializing Potree Viewer...');
             
@@ -56,30 +64,82 @@ const PotreeViewer = () => {
             pViewer.guiLoaded = true;
 
             // Initialize Profile Window (minimal GUI component needed for cross-sections)
-            const profileHtmlPath = new URL(`${Potree.scriptPath}/profile.html`).href;
-            console.log('Loading profile window from:', profileHtmlPath);
+            // Use a safer path joining method
+            const baseUrl = Potree.scriptPath.endsWith('/') ? Potree.scriptPath : `${Potree.scriptPath}/`;
+            const profileHtmlPath = `${baseUrl}profile.html`;
+            console.log('Attempting to load profile window from:', profileHtmlPath);
             
             // Use jQuery to load the profile HTML and initialize the ProfileWindow
             // We need to wrap it in a div first, then append its children to body
-            $('<div style="display:none">').load(profileHtmlPath, function() {
-                const elProfile = $(this);
-                $(document.body).append(elProfile.children());
-                
-                // Initialize ProfileWindow and Controller on the viewer instance
-                pViewer.profileWindow = new Potree.ProfileWindow(pViewer);
-                pViewer.profileWindowController = new Potree.ProfileWindowController(pViewer);
+            $('<div style="display:none">').load(profileHtmlPath, function(response, status, xhr) {
+                if (status === "error") {
+                    console.error('Failed to load profile.html:', xhr.status, xhr.statusText);
+                    return;
+                }
 
-                // Make the profile window draggable and resizable using jQuery UI
-                $('#profile_window').draggable({
-                    handle: $('#profile_titlebar'),
-                    containment: $(document.body)
-                });
-                $('#profile_window').resizable({
-                    containment: $(document.body),
-                    handles: 'n, e, s, w'
-                });
+                console.log('profile.html loaded successfully');
+                const elProfile = $(this);
                 
-                console.log('Profile window initialized successfully');
+                // Ensure #profile_window is not already in body to avoid duplicates
+                if ($('#profile_window').length === 0) {
+                    $(document.body).append(elProfile.children());
+                    console.log('#profile_window appended to body');
+                } else {
+                    console.log('#profile_window already exists in body');
+                }
+                
+                try {
+                    // Give it a tiny bit of time to ensure DOM is ready
+                    setTimeout(() => {
+                        console.log('Checking Potree availability...', {
+                            hasPotree: typeof Potree !== 'undefined',
+                            availableKeys: typeof Potree !== 'undefined' ? Object.keys(Potree).filter(k => k.includes('Profile')) : []
+                        });
+
+                        // Initialize ProfileWindow and Controller on the viewer instance
+                        if (typeof Potree.ProfileWindow === 'function') {
+                            pViewer.profileWindow = new Potree.ProfileWindow(pViewer);
+                            pViewer.profileWindowController = new Potree.ProfileWindowController(pViewer);
+                            console.log('ProfileWindow and Controller initialized successfully on pViewer');
+                        } else {
+                            console.error('Potree.ProfileWindow is not a function/constructor. Available Potree keys:', typeof Potree !== 'undefined' ? Object.keys(Potree) : 'Potree is undefined');
+                            
+                            // Fallback: Check if it's on window.Potree
+                            if (window.Potree && typeof window.Potree.ProfileWindow === 'function') {
+                                pViewer.profileWindow = new window.Potree.ProfileWindow(pViewer);
+                                pViewer.profileWindowController = new window.Potree.ProfileWindowController(pViewer);
+                                console.log('ProfileWindow initialized via window.Potree');
+                            }
+                        }
+
+                        // Make the profile window draggable and resizable using jQuery UI
+                        const $profileWindow = $('#profile_window');
+                        if ($profileWindow.length > 0) {
+                            if (typeof $profileWindow.draggable === 'function') {
+                                $profileWindow.draggable({
+                                    handle: $('#profile_titlebar'),
+                                    containment: $(document.body)
+                                });
+                                console.log('Profile window made draggable');
+                            }
+                            if (typeof $profileWindow.resizable === 'function') {
+                                $profileWindow.resizable({
+                                    containment: $(document.body),
+                                    handles: 'n, e, s, w'
+                                });
+                                console.log('Profile window made resizable');
+                            }
+                        } else {
+                            console.error('#profile_window element not found after loading profile.html');
+                        }
+                        
+                        console.log('Profile window initialization sequence completed');
+                        // Force a re-render of the Sidebar
+                        window.dispatchEvent(new Event('potree_profile_initialized'));
+                    }, 200);
+                } catch (err) {
+                    console.error('Error during ProfileWindow initialization:', err);
+                }
             });
 
             // Initialize minimal components needed for viewer loop to function correctly
@@ -92,7 +152,8 @@ const PotreeViewer = () => {
             // Initialize Custom Annotation Tool
             if (typeof window.initAnnotationTool === 'function') {
                 console.log('Initializing Custom Annotation Tool...');
-                window.initAnnotationTool(pViewer, "1", true);
+                // Parameters: viewer, viewerId, userCanEdit, showFloatingButton
+                window.initAnnotationTool(pViewer, "1", true, false);
                 
                 // Optional: Load existing annotations
                 if (typeof window.loadAnnotationsFromServer === 'function') {

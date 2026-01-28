@@ -451,6 +451,64 @@ input[type="range"]::-webkit-slider-thumb:hover {
     padding: 15px;
     overflow-y: auto;
     color: #b8c0d9;
+    background-color: #1a1e25;
+}
+
+.modal-body .scene_content {
+    padding: 0;
+}
+
+.modal-body ul.pv-menu-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.modal-body ul.pv-menu-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid #333;
+}
+
+.modal-body .divider {
+    padding: 15px 0 5px 0;
+    font-weight: bold;
+    color: #888;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.modal-body select, .modal-body selectmenu {
+    width: 100%;
+    background-color: #2b3242;
+    color: #eaf0ff;
+    border: 1px solid #444;
+    padding: 5px;
+    border-radius: 3px;
+}
+
+/* Potree UI overrides for modal */
+.modal-body .ui-slider {
+    margin: 10px 5px;
+    height: 6px;
+    background: #444;
+    border: none;
+}
+
+.modal-body .ui-slider-handle {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #b8c0d9;
+    border: none;
+    cursor: pointer;
+}
+
+.modal-body .ui-selectmenu-button {
+    width: 100% !important;
+    background: #2b3242;
+    color: #eaf0ff;
+    border: 1px solid #444;
 }
 
 .property-group {
