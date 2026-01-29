@@ -1,6 +1,6 @@
 
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 import {Action} from "./Actions.js";
 import {Utils} from "./utils.js";
 import {EventDispatcher} from "./EventDispatcher.js";
@@ -573,3 +573,5 @@ export class Annotation extends EventDispatcher {
 		return 'Annotation: ' + this._title;
 	}
 };
+
+

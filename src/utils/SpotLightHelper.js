@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 export class SpotLightHelper extends THREE.Object3D{
 
@@ -76,3 +76,5 @@ export class SpotLightHelper extends THREE.Object3D{
 	}
 
 }
+
+

@@ -1,5 +1,5 @@
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 import {ClipTask, ClipMethod} from "./defines.js";
 import {Box3Helper} from "./utils/Box3Helper.js";
 
@@ -413,4 +413,6 @@ export function updateVisibility(pointclouds, camera, renderer){
 		lowestSpacing: lowestSpacing
 	};
 };
+
+
 

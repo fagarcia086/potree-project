@@ -1,11 +1,3 @@
-// annotation-tool.js v1.1.0 - Enhanced with robust Vector3 handling
-// Full-featured Potree annotation tool with Text/Image/Video + MVC backend + your createVideoCard()
-
-// ================================================================
-// GLOBAL POTREE ANNOTATION TOOL – PURE FUNCTIONS (NO CLASS)
-// Works even if createVideoCard() is defined later
-// ================================================================
-
 let annotationTool = {
     viewerId: "",
     viewer: null,
@@ -631,3 +623,6 @@ if (typeof module !== 'undefined' && module.exports) {
         annotationTool
     };
 }
+
+
+

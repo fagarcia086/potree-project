@@ -1,2 +1,3 @@
 window = { };
 document = { };
+

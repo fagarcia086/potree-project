@@ -8,7 +8,7 @@
  * @author mschuetz / http://potree.org
  */
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 export class Box3Helper extends THREE.LineSegments {
 	constructor (box, color) {
@@ -35,3 +35,6 @@ export class Box3Helper extends THREE.LineSegments {
 		super(geometry, material);
 	}
 }
+
+
+

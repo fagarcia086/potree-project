@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 export class PointCloudSM{
 
@@ -75,3 +75,5 @@ export class PointCloudSM{
 
 
 }
+
+

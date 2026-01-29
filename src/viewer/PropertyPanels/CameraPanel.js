@@ -84,3 +84,4 @@ export class CameraPanel{
 		this.elContent.find("#camera_target_z").html(target[2]);
 	}
 };
+

@@ -53,7 +53,13 @@ function copyDir(src, dest) {
 
 // Copy each item
 for (const item of itemsToCopy) {
-  const srcPath = path.join(__dirname, '..', item);
+  let srcPath = path.join(__dirname, '..', item);
+  
+  // Check if item is in src/ (specifically for libs)
+  if (item === 'libs' && !fs.existsSync(srcPath)) {
+    srcPath = path.join(__dirname, '..', 'src', 'libs');
+  }
+
   const destPath = path.join(publicDir, item);
   
   if (fs.existsSync(srcPath)) {

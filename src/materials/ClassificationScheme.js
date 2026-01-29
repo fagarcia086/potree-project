@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 export const ClassificationScheme = {
 
@@ -33,3 +33,5 @@ Object.defineProperty(ClassificationScheme, 'RANDOM', {
 		return scheme;
 	}
 });
+
+

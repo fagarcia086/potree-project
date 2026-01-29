@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {EventDispatcher} from "../EventDispatcher.js";
 
 Potree.PointCloudArena4DGeometryNode = class PointCloudArena4DGeometryNode{
@@ -398,4 +398,7 @@ Potree.PointCloudArena4DGeometry = class PointCloudArena4DGeometry extends Event
 	}
 
 };
+
+
+
 

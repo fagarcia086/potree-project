@@ -48,3 +48,5 @@ BitReader = function (buf) {
 		return result;
 	};
 };
+
+

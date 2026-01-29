@@ -1,10 +1,10 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {EventDispatcher} from "../EventDispatcher.js";
-import { XRControllerModelFactory } from '../../libs/three.js/webxr/XRControllerModelFactory.js';
-import {Line2} from "../../libs/three.js/lines/Line2.js";
-import {LineGeometry} from "../../libs/three.js/lines/LineGeometry.js";
-import {LineMaterial} from "../../libs/three.js/lines/LineMaterial.js";
+import { XRControllerModelFactory } from '../libs/three.js/webxr/XRControllerModelFactory.js';
+import {Line2} from "../libs/three.js/lines/Line2.js";
+import {LineGeometry} from "../libs/three.js/lines/LineGeometry.js";
+import {LineMaterial} from "../libs/three.js/lines/LineMaterial.js";
 
 let fakeCam = new THREE.PerspectiveCamera();
 
@@ -645,3 +645,5 @@ export class VRControls extends EventDispatcher{
 
 	}
 };
+
+

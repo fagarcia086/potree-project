@@ -1,5 +1,5 @@
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 
 export class Points {
 	
@@ -48,3 +48,4 @@ export class Points {
 		this.boundingBox.union(points.boundingBox);
 	}
 }
+

@@ -342,3 +342,5 @@ function readUsingDataView(event) {
 
 onmessage = readUsingDataView;
 //onmessage = readUsingTempArrays;
+
+

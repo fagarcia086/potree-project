@@ -87,3 +87,5 @@ export class DistancePanel extends MeasurePanel{
 		elDistanceTable.append(elTotal);
 	}
 };
+
+

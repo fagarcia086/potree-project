@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 THREE.PerspectiveCamera.prototype.zoomTo = function (node, factor) {
 	if (!node.geometry && !node.boundingSphere && !node.boundingBox) {
@@ -37,3 +37,6 @@ THREE.PerspectiveCamera.prototype.zoomTo = function (node, factor) {
 	let offset = this.getWorldDirection(new THREE.Vector3()).multiplyScalar(-distanceFactor);
 	this.position.copy(bs.center.clone().add(offset));
 };
+
+
+

@@ -3,7 +3,7 @@
 // ept-laszip-decoder-worker.js
 //
 
-// importScripts('/libs/copc/index.js');
+// importScripts('../libs/copc/index.js');
 
 async function readUsingDataView(event) {
 	performance.mark("laslaz-start");
@@ -201,3 +201,6 @@ async function readUsingDataView(event) {
 };
 
 onmessage = readUsingDataView;
+
+
+

@@ -18,3 +18,4 @@ export const KeyCodes = {
 	F: 'F'.charCodeAt(0)
 	
 };
+

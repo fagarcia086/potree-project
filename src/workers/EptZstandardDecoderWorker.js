@@ -1,6 +1,6 @@
 // window = { };
 // document = { };
-// importScripts('/libs/zstd-codec/bundle.js', '/libs/ept/ParseBuffer.js');
+// importScripts('../libs/zstd-codec/bundle.js', '../libs/ept/ParseBuffer.js');
 
 onmessage = async function(event) {
 	
@@ -14,4 +14,7 @@ onmessage = async function(event) {
 	parseEpt(event);
 	
 };
+
+
+
 

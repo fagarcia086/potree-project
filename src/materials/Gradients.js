@@ -1,4 +1,4 @@
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 // -------------------------------------------
 // to get a ready to use gradient array from a chroma.js gradient:
@@ -147,3 +147,6 @@ let Gradients = {
 
 
 export {Gradients};
+
+
+

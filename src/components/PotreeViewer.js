@@ -1,4 +1,3 @@
-/* global Potree, $, THREE */
 import React, { useEffect, useRef, useState } from 'react';
 import Sidebar from './Sidebar';
 
@@ -300,3 +299,4 @@ const PotreeViewer = () => {
 };
 
 export default PotreeViewer;
+

@@ -4,7 +4,7 @@
 //  * adapted from http://stemkoski.github.io/Three.js/Sprite-Text-Labels.html
 //  */
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 
 export class TextSprite extends THREE.Object3D{
 	
@@ -142,5 +142,7 @@ export class TextSprite extends THREE.Object3D{
 	}
 
 }
+
+
 
 

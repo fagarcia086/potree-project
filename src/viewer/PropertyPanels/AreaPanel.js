@@ -44,3 +44,4 @@ export class AreaPanel extends MeasurePanel{
 		elArea.html(this.measurement.getArea().toFixed(3));
 	}
 };
+

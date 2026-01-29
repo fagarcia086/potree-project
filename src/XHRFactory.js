@@ -30,3 +30,4 @@ const XHRFactory = {
 };
 
 export {XHRFactory};
+

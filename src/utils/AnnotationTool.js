@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {Annotation} from "../Annotation.js";
 import {Utils} from "../utils.js";
 import {CameraMode} from "../defines.js";
@@ -100,3 +100,6 @@ export class AnnotationTool extends EventDispatcher{
 		//this.viewer.renderer.render(this.scene, this.viewer.scene.getActiveCamera());
 	}
 };
+
+
+

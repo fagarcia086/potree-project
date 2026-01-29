@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 // http://epsg.io/
 proj4.defs([
@@ -806,3 +806,6 @@ export class MapView{
 	}
 
 }
+
+
+

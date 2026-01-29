@@ -1,6 +1,6 @@
 
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {Version} from "../Version.js";
 import {XHRFactory} from "../XHRFactory.js";
 
@@ -192,3 +192,6 @@ export class LasLazBatcher{
 		worker.postMessage(message, [message.buffer]);
 	};
 }
+
+
+

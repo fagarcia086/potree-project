@@ -31,24 +31,24 @@ let paths = {
 
 let workers = {
 	"LASLAZWorker": [
-		"libs/plasio/workers/laz-perf.js",
-		"libs/plasio/workers/laz-loader-worker.js"
+		"src/libs/plasio/workers/laz-perf.js",
+		"src/libs/plasio/workers/laz-loader-worker.js"
 	],
 	"LASDecoderWorker": [
 		"src/workers/LASDecoderWorker.js"
 	],
 	"EptLaszipDecoderWorker": [
-		"libs/copc/index.js",
+		"src/libs/copc/index.js",
 		"src/workers/EptLaszipDecoderWorker.js",
 	],
 	"EptBinaryDecoderWorker": [
-		"libs/ept/ParseBuffer.js",
+		"src/libs/ept/ParseBuffer.js",
 		"src/workers/EptBinaryDecoderWorker.js"
 	],
 	"EptZstandardDecoderWorker": [
 		"src/workers/EptZstandardDecoder_preamble.js",
-		'libs/zstd-codec/bundle.js',
-		"libs/ept/ParseBuffer.js",
+		'src/libs/zstd-codec/bundle.js',
+		"src/libs/ept/ParseBuffer.js",
 		"src/workers/EptZstandardDecoderWorker.js"
 	]
 };
@@ -57,8 +57,8 @@ let workers = {
 // in order for the lazy loader to find them, independent of the path of the html file,
 // we package them together with potree
 let lazyLibs = {
-	"geopackage": "libs/geopackage",
-	"sql.js": "libs/sql.js"
+	"geopackage": "src/libs/geopackage",
+	"sql.js": "src/libs/sql.js"
 };
 
 let shaders = [

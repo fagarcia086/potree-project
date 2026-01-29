@@ -1,5 +1,5 @@
 
-import * as THREE from "../../../libs/three.js/build/three.module.js";
+import * as THREE from "../../libs/three.js/build/three.module.js";
 import { EventDispatcher } from "../../EventDispatcher.js";
 import {TextSprite} from "../../TextSprite.js";
 
@@ -340,5 +340,8 @@ export class Images360Loader{
 	
 
 };
+
+
+
 
 

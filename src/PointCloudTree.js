@@ -1,5 +1,5 @@
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 import { EventDispatcher } from "./EventDispatcher.js";
 
 
@@ -48,3 +48,5 @@ export class PointCloudTree extends THREE.Object3D {
 		return this.root !== null;
 	}
 };
+
+

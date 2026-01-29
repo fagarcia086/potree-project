@@ -44,3 +44,4 @@ export class PointPanel extends MeasurePanel{
 		elAttributesContainer.append(this.createAttributesTable());
 	}
 };
+

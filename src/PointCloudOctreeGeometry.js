@@ -1,6 +1,6 @@
 
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 import {PointCloudTreeNode} from "./PointCloudTree.js";
 import {XHRFactory} from "./XHRFactory.js";
 import {Utils} from "./utils.js";
@@ -267,3 +267,5 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode{
 }
 
 PointCloudOctreeGeometryNode.IDCount = 0;
+
+

@@ -4,7 +4,7 @@
  *
  */
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {KeyCodes} from "../KeyCodes.js";
 import {Utils} from "../utils.js";
 import {EventDispatcher} from "../EventDispatcher.js";
@@ -716,3 +716,6 @@ export class InputHandler extends EventDispatcher {
 		return lastDrag;
 	}
 }
+
+
+

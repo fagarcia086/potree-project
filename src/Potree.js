@@ -63,6 +63,7 @@ export * from "./viewer/viewer.js";
 export * from "./viewer/Scene.js";
 export * from "./viewer/profile.js";
 export * from "./viewer/HierarchicalSlider.js";
+export * from "./viewer/PropertyPanels/PropertiesPanel.js";
 
 export * from "./modules/OrientedImages/OrientedImages.js";
 export * from "./modules/Images360/Images360.js";
@@ -305,3 +306,5 @@ export function loadPointCloud(path, name, callback){
 		}
 	});
 })(jQuery);
+
+

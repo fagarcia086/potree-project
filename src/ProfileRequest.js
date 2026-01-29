@@ -1,5 +1,5 @@
 
-import * as THREE from "../libs/three.js/build/three.module.js";
+import * as THREE from "./libs/three.js/build/three.module.js";
 import {Points} from "./Points.js";
 
 export class ProfileData {
@@ -390,3 +390,5 @@ export class ProfileRequest {
 		}
 	};
 }
+
+

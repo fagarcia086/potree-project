@@ -21,7 +21,7 @@
  *
  */
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {EventDispatcher} from "../EventDispatcher.js";
 import {KeyCodes} from "../KeyCodes.js";
 
@@ -487,4 +487,7 @@ export class GeoControls extends EventDispatcher{
 		}
 	}
 }
+
+
+
 

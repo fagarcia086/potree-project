@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 
 THREE.OrthographicCamera.prototype.zoomTo = function( node, factor = 1){
 
@@ -18,3 +18,5 @@ THREE.OrthographicCamera.prototype.zoomTo = function( node, factor = 1){
 
 	this.updateProjectionMatrix();	
 };
+
+

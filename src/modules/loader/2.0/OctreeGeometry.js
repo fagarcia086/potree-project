@@ -1,5 +1,5 @@
 
-import * as THREE from "../../../../libs/three.js/build/three.module.js";
+import * as THREE from "../../../libs/three.js/build/three.module.js";
 
 export class OctreeGeometry{
 
@@ -100,3 +100,6 @@ export class OctreeGeometryNode{
 };
 
 OctreeGeometryNode.IDCount = 0;
+
+
+

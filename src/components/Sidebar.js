@@ -1,5 +1,5 @@
-/* global Potree, $ */
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { PropertiesPanel } from "../viewer/PropertyPanels/PropertiesPanel.js";
 import "./Sidebar.css";
 
 // SVG Icons as components
@@ -101,8 +101,8 @@ const TreeItem = ({
   );
 };
 
-const PropertiesModal = ({ pointcloud, viewer, onClose }) => {
-  if (!pointcloud || !viewer) return null;
+const PropertiesModal = ({ object, viewer, onClose }) => {
+  if (!object || !viewer) return null;
 
   const containerRef = useRef(null);
   const panelRef = useRef(null);
@@ -114,10 +114,10 @@ const PropertiesModal = ({ pointcloud, viewer, onClose }) => {
 
   useEffect(() => {
     if (containerRef.current && viewer) {
-      // Use Potree's native PropertiesPanel
-      const panel = new Potree.PropertiesPanel($(containerRef.current), viewer);
+      // Use imported PropertiesPanel
+      const panel = new PropertiesPanel($(containerRef.current), viewer);
       panel.setScene(viewer.scene);
-      panel.set(pointcloud);
+      panel.set(object);
       panelRef.current = panel;
       
       // Initial i18n if available
@@ -131,7 +131,7 @@ const PropertiesModal = ({ pointcloud, viewer, onClose }) => {
         panelRef.current.set(null);
       }
     };
-  }, [pointcloud, viewer]);
+  }, [object, viewer]);
 
   const handleMouseDown = (e) => {
     // Only drag from header
@@ -184,7 +184,7 @@ const PropertiesModal = ({ pointcloud, viewer, onClose }) => {
         }}
       >
         <div className="modal-header" onMouseDown={handleMouseDown}>
-          <h3 className="modal-title">Properties: {pointcloud.name}</h3>
+          <h3 className="modal-title">Properties: {object.name || object.title || "Object"}</h3>
           <button className="modal-close" onClick={onClose}>
             &times;
           </button>
@@ -256,7 +256,7 @@ const Sidebar = ({ viewer }) => {
   const [volumes, setVolumes] = useState([]);
   const [annotations, setAnnotations] = useState([]);
   const [isAnnotationModeActive, setIsAnnotationModeActive] = useState(false);
-  const [activePointCloud, setActivePointCloud] = useState(null);
+  const [activeObject, setActiveObject] = useState(null);
 
   // Overlays Hierarchy State
   const [overlays, setOverlays] = useState([
@@ -953,6 +953,8 @@ const Sidebar = ({ viewer }) => {
                               <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                             </svg>
                           }
+                          action={<GearIcon />}
+                          onAction={() => setActiveObject(pc)}
                         >
                           <TreeItem
                             label="Sub Layer Name 1"
@@ -962,8 +964,6 @@ const Sidebar = ({ viewer }) => {
                               pc.subLayersVisible.sub1 = v;
                               forceUpdate();
                             }}
-                            action={<GearIcon />}
-                            onAction={() => setActivePointCloud(pc)}
                           />
                         </TreeItem>
                       );
@@ -998,6 +998,17 @@ const Sidebar = ({ viewer }) => {
                         }}
                         action={
                           <div style={{ display: "flex", gap: "5px" }}>
+                            <div
+                              className="tree-action-button"
+                              title="Properties"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveObject(a);
+                              }}
+                              style={{ cursor: 'pointer', fontSize: '12px' }}
+                            >
+                              ⚙️
+                            </div>
                             <div
                               className="tree-action-button"
                               title="Edit"
@@ -1125,6 +1136,17 @@ const Sidebar = ({ viewer }) => {
                         }}
                         action={
                           <div style={{ display: "flex", gap: "5px" }}>
+                            <div
+                              className="tree-action-button"
+                              title="Properties"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveObject(m);
+                              }}
+                              style={{ cursor: 'pointer', fontSize: '14px' }}
+                            >
+                              ⚙️
+                            </div>
                             {m instanceof Potree.Profile && (
                               <>
                                 <div
@@ -1191,11 +1213,11 @@ const Sidebar = ({ viewer }) => {
           </>
         )}
 
-        {activePointCloud && (
+        {activeObject && (
           <PropertiesModal
-            pointcloud={activePointCloud}
+            object={activeObject}
             viewer={viewer}
-            onClose={() => setActivePointCloud(null)}
+            onClose={() => setActiveObject(null)}
           />
         )}
       </div>
@@ -1225,3 +1247,4 @@ const Sidebar = ({ viewer }) => {
 };
 
 export default Sidebar;
+

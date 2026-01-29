@@ -55,3 +55,4 @@ export class HeightPanel extends MeasurePanel{
 		}
 	}
 };
+

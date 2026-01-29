@@ -36,3 +36,6 @@ export class CopcLoader {
 		callback(geometry);
 	}
 }
+
+
+

@@ -1,5 +1,5 @@
 
-import * as THREE from "../../libs/three.js/build/three.module.js";
+import * as THREE from "../libs/three.js/build/three.module.js";
 import {Measure} from "./Measure.js";
 import {Utils} from "../utils.js";
 import {CameraMode} from "../defines.js";
@@ -418,3 +418,6 @@ export class MeasuringTool extends EventDispatcher{
 		this.viewer.renderer.render(this.scene, this.viewer.scene.getActiveCamera());
 	}
 };
+
+
+

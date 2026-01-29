@@ -65,3 +65,4 @@ export class AnglePanel extends MeasurePanel{
 		elGamma.html(angles[2]);
 	}
 };
+
