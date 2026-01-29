@@ -115,7 +115,7 @@ gulp.task("workers", async function(done){
 			.pipe(gulp.dest('build/potree/workers'));
 	}
 
-	gulp.src('./libs/copc/laz-perf.wasm')
+	gulp.src('./src/libs/copc/laz-perf.wasm')
 		.pipe(gulp.dest('./build/potree/workers'));
 
 	done();
