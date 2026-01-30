@@ -41,8 +41,10 @@ const PotreeViewer = () => {
             // Set Potree paths
             // Use window.location.origin to ensure absolute path if PUBLIC_URL is relative/empty
             const publicPath = process.env.PUBLIC_URL || '';
-            const scriptPath = `${window.location.origin}${publicPath}/build/potree/`;
-            const resourcePath = `${window.location.origin}${publicPath}/build/potree/resources`;
+            // Ensure publicPath starts with / if not empty
+            const formattedPublicPath = (publicPath && !publicPath.startsWith('/')) ? `/${publicPath}` : publicPath;
+            const scriptPath = `${window.location.origin}${formattedPublicPath}/build/potree/`;
+            const resourcePath = `${window.location.origin}${formattedPublicPath}/build/potree/resources`;
             
             Potree.scriptPath = scriptPath;
             Potree.resourcePath = resourcePath;
