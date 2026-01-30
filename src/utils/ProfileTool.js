@@ -38,6 +38,14 @@ export class ProfileTool extends EventDispatcher {
 
 		viewer.scene.addEventListener('profile_added', this.onAdd);
 		viewer.scene.addEventListener('profile_removed', this.onRemove);
+
+		this.viewer.inputHandler.addEventListener('delete', (e) => {
+			for (let object of e.selection) {
+				if (object instanceof Profile) {
+					this.viewer.scene.removeProfile(object);
+				}
+			}
+		});
 	}
 
 	onSceneChange(e){

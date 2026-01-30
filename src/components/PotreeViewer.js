@@ -5,6 +5,19 @@ const PotreeViewer = () => {
     const renderAreaRef = useRef(null);
     const [viewer, setViewer] = useState(null);
 
+    const [isAnnotationModeActive, setIsAnnotationModeActive] = useState(false);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            if (window.annotationTool) {
+                if (isAnnotationModeActive !== window.annotationTool.enabled) {
+                    setIsAnnotationModeActive(window.annotationTool.enabled);
+                }
+            }
+        }, 500);
+        return () => clearInterval(interval);
+    }, [isAnnotationModeActive]);
+
     useEffect(() => {
         if (!renderAreaRef.current) return;
 
@@ -285,10 +298,66 @@ const PotreeViewer = () => {
         }
     };
 
+    const startAnnotation = () => {
+        if (!viewer) return;
+        
+        // Use the custom annotation tool's toggle function if available
+        if (typeof window.toggleAnnotationMode === 'function') {
+            window.toggleAnnotationMode();
+            // Update local state to reflect global mode
+            if (window.annotationTool) {
+                setIsAnnotationModeActive(window.annotationTool.enabled);
+            }
+        } else {
+            // Fallback to default Potree annotation tool
+            viewer.annotationTool.startInsertion();
+        }
+    };
+
     return (
         <div className="potree_container" style={{ position: 'absolute', width: '100%', height: '100%', left: 0, top: 0, overflow: 'hidden' }}>
             <div id="potree_render_area" ref={renderAreaRef} style={{ width: '100%', height: '100%', position: 'absolute', background: '#000', zIndex: 1 }}></div>
             <div id="potree_sidebar_container" style={{ display: 'none' }}></div>
+            
+            {/* Top Right Annotation Button */}
+            <div style={{ 
+                position: 'absolute', 
+                top: '20px', 
+                right: '20px', 
+                zIndex: 10001,
+                display: 'flex',
+                gap: '10px'
+            }}>
+                <button 
+                    onClick={startAnnotation}
+                    style={{
+                        width: '50px',
+                        height: '50px',
+                        borderRadius: '50%',
+                        backgroundColor: isAnnotationModeActive ? '#4040AD' : 'white',
+                        color: isAnnotationModeActive ? 'white' : '#333',
+                        border: 'none',
+                        boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.3s ease'
+                    }}
+                    title="Add Annotation"
+                >
+                    <img 
+                        src={`${Potree.resourcePath}/icons/annotation.svg`} 
+                        style={{ 
+                            width: '24px', 
+                            height: '24px',
+                            filter: isAnnotationModeActive ? 'invert(1)' : 'none'
+                        }} 
+                        alt="Annotation" 
+                    />
+                </button>
+            </div>
+
             {viewer && (
                 <div style={{ position: 'absolute', zIndex: 10000, top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
                     <Sidebar viewer={viewer} />

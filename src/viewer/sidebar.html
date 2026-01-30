@@ -138,7 +138,7 @@
 				<!-- Layers Structure (matching image design) -->
 				<div id="layers_structure" style="margin: 0;">
 					<!-- POINT CLOUDS SECTION -->
-					<div style="margin: 10px 0;">
+					<div style="margin: 10px 0; display: none;">
 						<div style="display: flex; align-items: center; margin-bottom: 8px; color: var(--text-on-dark, #EAF0FF);">
 							<span style="margin-right: 8px; font-size: 14px;">📊</span>
 							<input type="checkbox" checked style="margin-right: 8px; accent-color: var(--accent-green, #2FBF71);"/>
@@ -196,31 +196,23 @@
 					</div>
 
 					<!-- ANNOTATIONS SECTION -->
-					<div style="margin: 10px 0;">
+					<div style="margin: 10px 0; display: none;">
 						<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--text-on-dark, #EAF0FF);">
 							<div style="display: flex; align-items: center;">
 								<span style="margin-right: 8px; font-size: 14px;">📊</span>
 								<input type="checkbox" checked style="margin-right: 8px; accent-color: var(--accent-green, #2FBF71);"/>
 								<span style="font-weight: bold;">Annotations</span>
 							</div>
-							<button id="btnAddAnnotation" style="width: 24px; height: 24px; border-radius: 4px; background-color: var(--accent-green, #2FBF71); color: var(--text-on-dark, #EAF0FF); border: none; cursor: pointer; font-size: 16px; font-weight: bold; display: flex; align-items: center; justify-content: center; padding: 0; transition: background-color 0.2s ease;">
+							<button id="btnAddAnnotation" style="display: none; width: 24px; height: 24px; border-radius: 4px; background-color: var(--accent-green, #2FBF71); color: var(--text-on-dark, #EAF0FF); border: none; cursor: pointer; font-size: 16px; font-weight: bold; display: flex; align-items: center; justify-content: center; padding: 0; transition: background-color 0.2s ease;">
 								+
 							</button>
 						</div>
 						<ul style="list-style: none; padding: 0; margin: 0; padding-left: 20px; margin-left: 13px;">
-							<li style="display: flex; align-items: center; padding: 5px 0; color: var(--text-on-dark, #EAF0FF);">
-								<input type="checkbox" checked style="margin-right: 8px; accent-color: var(--accent-green, #2FBF71);"/>
-								<span>Annotation 1</span>
-							</li>
-							<li style="display: flex; align-items: center; padding: 5px 0; color: var(--text-on-dark, #EAF0FF);">
-								<input type="checkbox" checked style="margin-right: 8px; accent-color: var(--accent-green, #2FBF71);"/>
-								<span>Annotation 2</span>
-							</li>
 						</ul>
 					</div>
 
 					<!-- OVERLAYS SECTION -->
-					<div style="margin: 10px 0;">
+					<div style="margin: 10px 0; display: none;">
 						<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--text-on-dark, #EAF0FF);">
 							<div style="display: flex; align-items: center;">
 								<span style="margin-right: 8px; font-size: 14px;">📊</span>
@@ -232,19 +224,20 @@
 							</button>
 						</div>
 						<ul style="list-style: none; padding: 0; margin: 0; padding-left: 20px; margin-left: 13px;">
-							<li style="display: flex; align-items: center; padding: 5px 0;">
-								<input type="checkbox" checked style="margin-right: 8px;"/>
-								<span>Overlay 1</span>
-							</li>
-							<li style="display: flex; align-items: center; padding: 5px 0;">
-								<input type="checkbox" checked style="margin-right: 8px;"/>
-								<span>Overlay 2</span>
-							</li>
 						</ul>
 					</div>
 
+					<!-- SCENE OBJECTS (jstree) -->
+					<div id="scene_objects_container" style="margin: 10px 0;">
+						<div style="display: flex; align-items: center; margin-bottom: 8px; color: var(--text-on-dark, #EAF0FF);">
+							<span style="margin-right: 8px; font-size: 14px;">📁</span>
+							<span style="font-weight: bold;">Scene Objects</span>
+						</div>
+						<div id="scene_objects"></div>
+					</div>
+
 					<!-- MEASUREMENTS SECTION -->
-					<div style="margin: 10px 0;">
+					<div style="margin: 10px 0; display: none;">
 						<div style="display: flex; align-items: center; margin-bottom: 8px; color: var(--text-on-dark, #EAF0FF);">
 							<span style="margin-right: 8px; font-size: 14px;">📊</span>
 							<input type="checkbox" checked style="margin-right: 8px; accent-color: var(--accent-green, #2FBF71);"/>

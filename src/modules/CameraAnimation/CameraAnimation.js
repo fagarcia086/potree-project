@@ -49,6 +49,14 @@ export class CameraAnimation extends EventDispatcher{
 
 		this.createUpdateHook();
 		this.createPath();
+
+		this.viewer.inputHandler.addEventListener('delete', (e) => {
+			for (let object of e.selection) {
+				if (object === this) {
+					this.viewer.scene.removeCameraAnimation(this);
+				}
+			}
+		});
 	}
 
 	static defaultFromView(viewer){

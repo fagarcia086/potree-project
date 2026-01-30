@@ -15,6 +15,14 @@ export class AnnotationTool extends EventDispatcher{
 		this.sg = new THREE.SphereGeometry(0.1);
 		this.sm = new THREE.MeshNormalMaterial();
 		this.s = new THREE.Mesh(this.sg, this.sm);
+
+		this.viewer.inputHandler.addEventListener('delete', (e) => {
+			for (let object of e.selection) {
+				if (object instanceof Annotation) {
+					object.parent.remove(object);
+				}
+			}
+		});
 	}
 
 	startInsertion (args = {}) {

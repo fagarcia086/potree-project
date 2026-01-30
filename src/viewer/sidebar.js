@@ -4,7 +4,7 @@ import {GeoJSONExporter} from "../exporter/GeoJSONExporter.js"
 import {DXFExporter} from "../exporter/DXFExporter.js"
 import {Volume, SphereVolume} from "../utils/Volume.js"
 import {PolygonClipVolume} from "../utils/PolygonClipVolume.js"
-import {PropertiesPanel} from "./PropertyPanels/PropertiesPanel.js"
+import {PropertiesPanel} from "../PropertyPanels/PropertiesPanel.js"
 import {PointCloudTree} from "../PointCloudTree.js"
 import {Profile} from "../utils/Profile.js"
 import {Measure} from "../utils/Measure.js"
@@ -375,8 +375,9 @@ export class Sidebar{
 		let tree = $(`<div id="jstree_scene"></div>`);
 		elObjects.append(tree);
 
+		let viewer = this.viewer;
 		tree.jstree({
-			'plugins': ["checkbox", "state"],
+			'plugins': ["checkbox", "state", "contextmenu"],
 			'core': {
 				"dblclick_toggle": false,
 				"state": {
@@ -391,6 +392,44 @@ export class Sidebar{
 				"whole_node": false,
 				"tie_selection": false,
 			},
+			"contextmenu": {
+				"items": function(node) {
+					let items = {
+						"delete": {
+							"label": "Delete",
+							"action": function(data) {
+								let inst = $.jstree.reference(data.reference);
+								let obj = inst.get_node(data.reference).data;
+								
+								if (obj) {
+									if (obj instanceof Annotation) {
+										obj.parent.remove(obj);
+									} else if (obj instanceof Measure) {
+										viewer.scene.removeMeasurement(obj);
+									} else if (obj instanceof Volume) {
+										viewer.scene.removeVolume(obj);
+									} else if (obj instanceof Profile) {
+										viewer.scene.removeProfile(obj);
+									} else if (obj instanceof CameraAnimation) {
+										viewer.scene.removeCameraAnimation(obj);
+									}
+								}
+								
+								inst.delete_node(data.reference);
+							}
+						}
+					};
+					
+					// Only show delete for actual objects, not category nodes
+					if (node.id === "pointclouds" || node.id === "measurements" || 
+						node.id === "annotations" || node.id === "other" || 
+						node.id === "vectors" || node.id === "images") {
+						return {};
+					}
+					
+					return items;
+				}
+			}
 		});
 
 		let createNode = (parent, text, icon, object) => {
@@ -433,8 +472,8 @@ export class Sidebar{
 			propertiesPanel.set(object);
 
 			this.viewer.inputHandler.deselectAll();
-
-			if(object instanceof Volume){
+ 
+			if (object instanceof Volume || object instanceof Measure || object instanceof Annotation || object instanceof Profile || object instanceof CameraAnimation) {
 				this.viewer.inputHandler.toggleSelection(object);
 			}
 
@@ -1931,6 +1970,25 @@ export class Sidebar{
 	}
 
 	initAnnotationButton(){
+		// Create the floating button in the top-right corner of the viewer
+		let btnFloating = $(`
+			<button id="btnFloatingAnnotation" style="position: fixed; top: 15px; right: 15px; z-index: 10000; width: 40px; height: 40px; border-radius: 50%; background-color: var(--accent-green, #2FBF71); color: var(--text-on-dark, #EAF0FF); border: none; cursor: pointer; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.3); transition: transform 0.2s ease, background-color 0.2s ease;">
+				+
+			</button>
+		`);
+		
+		btnFloating.hover(
+			function() { $(this).css('transform', 'scale(1.1)'); },
+			function() { $(this).css('transform', 'scale(1.0)'); }
+		);
+
+		$('body').append(btnFloating);
+
+		// Handle the floating button click
+		btnFloating.click(() => {
+			$('#btnAddAnnotation').click();
+		});
+
 		// Handle the "+" button next to Annotations section
 		$('#btnAddAnnotation').click(() => {
 			// Start annotation insertion using the annotation tool

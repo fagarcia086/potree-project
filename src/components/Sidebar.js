@@ -803,19 +803,7 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Cross-Section</span>
                   </li>
-                  <li
-                    className={`tool-item ${isAnnotationModeActive ? 'active' : ''}`}
-                    onClick={startAnnotation}
-                    title="Annotation"
-                    style={isAnnotationModeActive ? { backgroundColor: '#4040AD', color: 'white' } : {}}
-                  >
-                    <img
-                      src={`${Potree.resourcePath}/icons/annotation.svg`}
-                      className="tool-icon icon-filter-annotation"
-                      alt=""
-                    />
-                    <span>Annotation</span>
-                  </li>
+                  {/* Annotation removed from tools section as requested */}
                 </ul>
               </Section>
 

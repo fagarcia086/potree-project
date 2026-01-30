@@ -154,6 +154,14 @@ export class MeasuringTool extends EventDispatcher{
 
 		viewer.scene.addEventListener('measurement_added', this.onAdd);
 		viewer.scene.addEventListener('measurement_removed', this.onRemove);
+
+		this.viewer.inputHandler.addEventListener('delete', (e) => {
+			for (let object of e.selection) {
+				if (object instanceof Measure) {
+					this.viewer.scene.removeMeasurement(object);
+				}
+			}
+		});
 	}
 
 	onSceneChange(e){
