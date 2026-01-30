@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { PropertiesPanel } from "../viewer/PropertyPanels/PropertiesPanel.js";
+import { PropertiesPanel } from "../../viewer/PropertyPanels/PropertiesPanel.js";
 import "./Sidebar.css";
 
 // SVG Icons as components
