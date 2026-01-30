@@ -6,7 +6,7 @@ import {Annotation} from "../../Annotation.js";
 import {Measure} from "../../utils/Measure.js";
 import {Profile} from "../../utils/Profile.js";
 import {Volume, BoxVolume, SphereVolume} from "../../utils/Volume.js";
-import {CameraAnimation} from "../../modules/CameraAnimation/CameraAnimation.js";
+import {CameraAnimation} from "../../modules/cameraanimation/CameraAnimation.js";
 import {PointSizeType, PointShape, ElevationGradientRepeat} from "../../defines.js";
 import {Gradients} from "../../materials/Gradients.js";
 
@@ -38,7 +38,9 @@ export class PropertiesPanel{
 	}
 
 	set(object){
+		console.log("PropertiesPanel.set called with object:", object);
 		if(this.object === object){
+			console.log("Object is already set, skipping.");
 			return;
 		}
 
@@ -50,18 +52,36 @@ export class PropertiesPanel{
 		this.cleanupTasks = [];
 		this.container.empty();
 
-		if(object instanceof PointCloudTree){
+		if(!object){
+			console.log("Object is null/undefined, panel cleared.");
+			return;
+		}
+
+		if(object.isPointCloud || object instanceof PointCloudTree){
+			console.log("Object is PointCloud");
 			this.setPointCloud(object);
-		}else if(object instanceof Measure || object instanceof Profile || object instanceof Volume){
+		}else if(object instanceof Measure || object instanceof Profile || object instanceof Volume || object.isMeasure || object.isProfile || object.isVolume){
+			console.log("Object is Measurement/Profile/Volume");
 			this.setMeasurement(object);
-		}else if(object instanceof THREE.Camera){
+		}else if(object instanceof THREE.Camera || object.isCamera){
+			console.log("Object is Camera");
 			this.setCamera(object);
-		}else if(object instanceof Annotation){
+		}else if(object instanceof Annotation || object.isAnnotation){
+			console.log("Object is Annotation");
 			this.setAnnotation(object);
-		}else if(object instanceof CameraAnimation){
+		}else if(object instanceof CameraAnimation || object.isCameraAnimation){
+			console.log("Object is CameraAnimation");
 			this.setCameraAnimation(object);
+		} else {
+			console.log("Object type not recognized:", object.constructor.name);
+			// Fallback: try to see if it's a pointcloud based on properties
+			if(object.material && object.pcoGeometry){
+				console.log("Object looks like a PointCloud (has material and pcoGeometry), using setPointCloud");
+				this.setPointCloud(object);
+			}
 		}
 		
+		console.log("PropertiesPanel content after set:", this.container.html());
 	}
 
 	//
@@ -84,11 +104,24 @@ export class PropertiesPanel{
 			<div class="scene_content selectable">
 				<ul class="pv-menu-list">
 
+				<div class="divider">
+					<span>Appearance</span>
+				</div>
+
 				<li>
-				<span data-i18n="appearance.point_size"></span>:&nbsp;<span id="lblPointSize"></span> <div id="sldPointSize"></div>
+					<span class="pv-select-label" data-i18n="appearance.point_size">Point Size</span>
+					<div id="sldPointSize"></div>
+					<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+						<span id="lblPointSize"></span>
+					</div>
 				</li>
+
 				<li>
-				<span data-i18n="appearance.min_point_size"></span>:&nbsp;<span id="lblMinPointSize"></span> <div id="sldMinPointSize"></div>
+					<span class="pv-select-label" data-i18n="appearance.min_point_size">Min Point Size</span>
+					<div id="sldMinPointSize"></div>
+					<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+						<span id="lblMinPointSize"></span>
+					</div>
 				</li>
 
 				<!-- SIZE TYPE -->
@@ -111,12 +144,21 @@ export class PropertiesPanel{
 					</select>
 				</li>
 
-				<li id="materials_backface_container">
-				<label><input id="set_backface_culling" type="checkbox" /><span data-i18n="appearance.backface_culling"></span></label>
+				<li id="materials_backface_container" style="margin-top: 15px">
+					<label style="display: flex; align-items: center; cursor: pointer">
+						<input id="set_backface_culling" type="checkbox" style="margin-right: 10px" />
+						<span data-i18n="appearance.backface_culling">Backface Culling</span>
+					</label>
 				</li>
 				
 				<!-- OPACITY -->
-				<li><span data-i18n="appearance.point_opacity"></span>:<span id="lblOpacity"></span><div id="sldOpacity"></div></li>
+				<li>
+					<span class="pv-select-label" data-i18n="appearance.point_opacity">Opacity</span>
+					<div id="sldOpacity"></div>
+					<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+						<span id="lblOpacity"></span>
+					</div>
+				</li>
 
 				<div class="divider">
 					<span>Attribute</span>
@@ -131,12 +173,12 @@ export class PropertiesPanel{
 						<span>Attribute Weights</span>
 					</div>
 
-					<li>RGB: <span id="lblWeightRGB"></span> <div id="sldWeightRGB"></div>	</li>
-					<li>Intensity: <span id="lblWeightIntensity"></span> <div id="sldWeightIntensity"></div>	</li>
-					<li>Elevation: <span id="lblWeightElevation"></span> <div id="sldWeightElevation"></div>	</li>
-					<li>Classification: <span id="lblWeightClassification"></span> <div id="sldWeightClassification"></div>	</li>
-					<li>Return Number: <span id="lblWeightReturnNumber"></span> <div id="sldWeightReturnNumber"></div>	</li>
-					<li>Source ID: <span id="lblWeightSourceID"></span> <div id="sldWeightSourceID"></div>	</li>
+					<li><span class="pv-select-label">RGB</span> <div id="sldWeightRGB"></div>	</li>
+					<li><span class="pv-select-label">Intensity</span> <div id="sldWeightIntensity"></div>	</li>
+					<li><span class="pv-select-label">Elevation</span> <div id="sldWeightElevation"></div>	</li>
+					<li><span class="pv-select-label">Classification</span> <div id="sldWeightClassification"></div>	</li>
+					<li><span class="pv-select-label">Return Number</span> <div id="sldWeightReturnNumber"></div>	</li>
+					<li><span class="pv-select-label">Source ID</span> <div id="sldWeightSourceID"></div>	</li>
 				</div>
 
 				<div id="materials.rgb_container">
@@ -144,9 +186,27 @@ export class PropertiesPanel{
 						<span>RGB</span>
 					</div>
 
-					<li>Gamma: <span id="lblRGBGamma"></span> <div id="sldRGBGamma"></div>	</li>
-					<li>Brightness: <span id="lblRGBBrightness"></span> <div id="sldRGBBrightness"></div>	</li>
-					<li>Contrast: <span id="lblRGBContrast"></span> <div id="sldRGBContrast"></div>	</li>
+					<li>
+						<span class="pv-select-label">Gamma</span>
+						<div id="sldRGBGamma"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblRGBGamma"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Brightness</span>
+						<div id="sldRGBBrightness"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblRGBBrightness"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Contrast</span>
+						<div id="sldRGBContrast"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblRGBContrast"></span>
+						</div>
+					</li>
 				</div>
 
 				<div id="materials.extra_container">
@@ -154,7 +214,35 @@ export class PropertiesPanel{
 						<span>Extra Attribute</span>
 					</div>
 
-					<li><span data-i18n="appearance.extra_range"></span>: <span id="lblExtraRange"></span> <div id="sldExtraRange"></div></li>
+					<li>
+						<span class="pv-select-label" data-i18n="appearance.extra_range">Range</span>
+						<div id="sldExtraRange"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblExtraRange"></span>
+						</div>
+					</li>
+
+					<li>
+						<span class="pv-select-label">Gamma</span>
+						<div id="sldExtraGamma"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblExtraGamma"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Brightness</span>
+						<div id="sldExtraBrightness"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblExtraBrightness"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Contrast</span>
+						<div id="sldExtraContrast"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblExtraContrast"></span>
+						</div>
+					</li>
 
 					<li>
 						<selectgroup id="extra_gradient_repeat_option">
@@ -165,7 +253,7 @@ export class PropertiesPanel{
 					</li>
 
 					<li>
-						<span>Gradient Scheme:</span>
+						<span class="pv-select-label">Gradient Scheme:</span>
 						<div id="extra_gradient_scheme_selection" class="gradient_scheme" style="display: flex; padding: 1em 0em">
 						</div>
 					</li>
@@ -195,7 +283,13 @@ export class PropertiesPanel{
 						<span>Elevation</span>
 					</div>
 
-					<li><span data-i18n="appearance.elevation_range"></span>: <span id="lblHeightRange"></span> <div id="sldHeightRange"></div>	</li>
+					<li>
+						<span class="pv-select-label" data-i18n="appearance.elevation_range">Range</span>
+						<div id="sldHeightRange"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblHeightRange"></span>
+						</div>
+					</li>
 
 					<li>
 						<selectgroup id="gradient_repeat_option">
@@ -206,7 +300,7 @@ export class PropertiesPanel{
 					</li>
 
 					<li>
-						<span>Gradient Scheme:</span>
+						<span class="pv-select-label">Gradient Scheme:</span>
 						<div id="elevation_gradient_scheme_selection" class="gradient_scheme" style="display: flex; padding: 1em 0em">
 						</div>
 					</li>
@@ -217,7 +311,13 @@ export class PropertiesPanel{
 						<span>Transition</span>
 					</div>
 
-					<li>transition: <span id="lblTransition"></span> <div id="sldTransition"></div>	</li>
+					<li>
+						<span class="pv-select-label">Transition</span>
+						<div id="sldTransition"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblTransition"></span>
+						</div>
+					</li>
 				</div>
 
 				<div id="materials.intensity_container">
@@ -225,17 +325,40 @@ export class PropertiesPanel{
 						<span>Intensity</span>
 					</div>
 
-					<li>Range: <span id="lblIntensityRange"></span> <div id="sldIntensityRange"></div>	</li>
-					<li>Gamma: <span id="lblIntensityGamma"></span> <div id="sldIntensityGamma"></div>	</li>
-					<li>Brightness: <span id="lblIntensityBrightness"></span> <div id="sldIntensityBrightness"></div>	</li>
-					<li>Contrast: <span id="lblIntensityContrast"></span> <div id="sldIntensityContrast"></div>	</li>
+					<li>
+						<span class="pv-select-label">Range</span>
+						<div id="sldIntensityRange"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblIntensityRange"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Gamma</span>
+						<div id="sldIntensityGamma"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblIntensityGamma"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Brightness</span>
+						<div id="sldIntensityBrightness"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblIntensityBrightness"></span>
+						</div>
+					</li>
+					<li>
+						<span class="pv-select-label">Contrast</span>
+						<div id="sldIntensityContrast"></div>
+						<div style="text-align: right; font-size: 0.8em; color: var(--text-muted-dark); margin-top: -5px">
+							<span id="lblIntensityContrast"></span>
+						</div>
+					</li>
 				</div>
 
 				<div id="materials.gpstime_container">
 					<div class="divider">
 						<span>GPS Time</span>
 					</div>
-
 				</div>
 				
 				<div id="materials.index_container">
@@ -258,17 +381,25 @@ export class PropertiesPanel{
 			let sldPointSize = panel.find(`#sldPointSize`);
 			let lblPointSize = panel.find(`#lblPointSize`);
 
-			sldPointSize.slider({
-				value: material.size,
-				min: 0,
-				max: 3,
-				step: 0.01,
-				slide: function (event, ui) { material.size = ui.value; }
-			});
+			console.log("Initializing Point Size slider:", sldPointSize.length > 0);
+
+			if (sldPointSize.slider) {
+				sldPointSize.slider({
+					value: material.size,
+					min: 0,
+					max: 3,
+					step: 0.01,
+					slide: function (event, ui) { material.size = ui.value; }
+				});
+			} else {
+				console.error("jQuery UI slider not found!");
+			}
 
 			let update = (e) => {
 				lblPointSize.html(material.size.toFixed(2));
-				sldPointSize.slider({value: material.size});
+				if (sldPointSize.slider) {
+					sldPointSize.slider({value: material.size});
+				}
 			};
 			this.addVolatileListener(material, "point_size_changed", update);
 			
@@ -551,7 +682,7 @@ export class PropertiesPanel{
 		}
 
 		{
-			const schemes = Object.keys(Potree.Gradients).map(name => ({name: name, values: Gradients[name]}));
+			const schemes = Object.keys(Gradients).map(name => ({name: name, values: Gradients[name]}));
 
 			let elSchemeContainers = panel.find("div.gradient_scheme");
 
@@ -562,7 +693,7 @@ export class PropertiesPanel{
 						</span>
 					`);
 
-					const svg = Potree.Utils.createSvgGradient(scheme.values);
+					const svg = Utils.createSvgGradient(scheme.values);
 					svg.setAttributeNS(null, "class", `button-icon`);
 
 					elScheme.append($(svg));
@@ -578,32 +709,32 @@ export class PropertiesPanel{
 
 		{
 			let matcaps = [
-				{name: "Normals", icon: `${Potree.resourcePath}/icons/matcap/check_normal+y.jpg`}, 
-				{name: "Basic 1", icon: `${Potree.resourcePath}/icons/matcap/basic_1.jpg`}, 
-				{name: "Basic 2", icon: `${Potree.resourcePath}/icons/matcap/basic_2.jpg`}, 
-				{name: "Basic Dark", icon: `${Potree.resourcePath}/icons/matcap/basic_dark.jpg`}, 
-				{name: "Basic Side", icon: `${Potree.resourcePath}/icons/matcap/basic_side.jpg`}, 
-				{name: "Ceramic Dark", icon: `${Potree.resourcePath}/icons/matcap/ceramic_dark.jpg`}, 
-				{name: "Ceramic Lightbulb", icon: `${Potree.resourcePath}/icons/matcap/ceramic_lightbulb.jpg`}, 
-				{name: "Clay Brown", icon: `${Potree.resourcePath}/icons/matcap/clay_brown.jpg`}, 
-				{name: "Clay Muddy", icon: `${Potree.resourcePath}/icons/matcap/clay_muddy.jpg`}, 
-				{name: "Clay Studio", icon: `${Potree.resourcePath}/icons/matcap/clay_studio.jpg`}, 
-				{name: "Resin", icon: `${Potree.resourcePath}/icons/matcap/resin.jpg`}, 
-				{name: "Skin", icon: `${Potree.resourcePath}/icons/matcap/skin.jpg`}, 
-				{name: "Jade", icon: `${Potree.resourcePath}/icons/matcap/jade.jpg`}, 
-				{name: "Metal_ Anisotropic", icon: `${Potree.resourcePath}/icons/matcap/metal_anisotropic.jpg`}, 
-				{name: "Metal Carpaint", icon: `${Potree.resourcePath}/icons/matcap/metal_carpaint.jpg`}, 
-				{name: "Metal Lead", icon: `${Potree.resourcePath}/icons/matcap/metal_lead.jpg`}, 
-				{name: "Metal Shiny", icon: `${Potree.resourcePath}/icons/matcap/metal_shiny.jpg`}, 
-				{name: "Pearl", icon: `${Potree.resourcePath}/icons/matcap/pearl.jpg`}, 
-				{name: "Toon", icon: `${Potree.resourcePath}/icons/matcap/toon.jpg`},
-				{name: "Check Rim Light", icon: `${Potree.resourcePath}/icons/matcap/check_rim_light.jpg`}, 
-				{name: "Check Rim Dark", icon: `${Potree.resourcePath}/icons/matcap/check_rim_dark.jpg`}, 
-				{name: "Contours 1", icon: `${Potree.resourcePath}/icons/matcap/contours_1.jpg`}, 
-				{name: "Contours 2", icon: `${Potree.resourcePath}/icons/matcap/contours_2.jpg`}, 
-				{name: "Contours 3", icon: `${Potree.resourcePath}/icons/matcap/contours_3.jpg`}, 
-				{name: "Reflection Check Horizontal", icon: `${Potree.resourcePath}/icons/matcap/reflection_check_horizontal.jpg`}, 
-				{name: "Reflection Check Vertical", icon: `${Potree.resourcePath}/icons/matcap/reflection_check_vertical.jpg`}, 
+				{name: "Normals", icon: `libs/potree/resources/icons/matcap/check_normal+y.jpg`}, 
+				{name: "Basic 1", icon: `libs/potree/resources/icons/matcap/basic_1.jpg`}, 
+				{name: "Basic 2", icon: `libs/potree/resources/icons/matcap/basic_2.jpg`}, 
+				{name: "Basic Dark", icon: `libs/potree/resources/icons/matcap/basic_dark.jpg`}, 
+				{name: "Basic Side", icon: `libs/potree/resources/icons/matcap/basic_side.jpg`}, 
+				{name: "Ceramic Dark", icon: `libs/potree/resources/icons/matcap/ceramic_dark.jpg`}, 
+				{name: "Ceramic Lightbulb", icon: `libs/potree/resources/icons/matcap/ceramic_lightbulb.jpg`}, 
+				{name: "Clay Brown", icon: `libs/potree/resources/icons/matcap/clay_brown.jpg`}, 
+				{name: "Clay Muddy", icon: `libs/potree/resources/icons/matcap/clay_muddy.jpg`}, 
+				{name: "Clay Studio", icon: `libs/potree/resources/icons/matcap/clay_studio.jpg`}, 
+				{name: "Resin", icon: `libs/potree/resources/icons/matcap/resin.jpg`}, 
+				{name: "Skin", icon: `libs/potree/resources/icons/matcap/skin.jpg`}, 
+				{name: "Jade", icon: `libs/potree/resources/icons/matcap/jade.jpg`}, 
+				{name: "Metal_ Anisotropic", icon: `libs/potree/resources/icons/matcap/metal_anisotropic.jpg`}, 
+				{name: "Metal Carpaint", icon: `libs/potree/resources/icons/matcap/metal_carpaint.jpg`}, 
+				{name: "Metal Lead", icon: `libs/potree/resources/icons/matcap/metal_lead.jpg`}, 
+				{name: "Metal Shiny", icon: `libs/potree/resources/icons/matcap/metal_shiny.jpg`}, 
+				{name: "Pearl", icon: `libs/potree/resources/icons/matcap/pearl.jpg`}, 
+				{name: "Toon", icon: `libs/potree/resources/icons/matcap/toon.jpg`},
+				{name: "Check Rim Light", icon: `libs/potree/resources/icons/matcap/check_rim_light.jpg`}, 
+				{name: "Check Rim Dark", icon: `libs/potree/resources/icons/matcap/check_rim_dark.jpg`}, 
+				{name: "Contours 1", icon: `libs/potree/resources/icons/matcap/contours_1.jpg`}, 
+				{name: "Contours 2", icon: `libs/potree/resources/icons/matcap/contours_2.jpg`}, 
+				{name: "Contours 3", icon: `libs/potree/resources/icons/matcap/contours_3.jpg`}, 
+				{name: "Reflection Check Horizontal", icon: `libs/potree/resources/icons/matcap/reflection_check_horizontal.jpg`}, 
+				{name: "Reflection Check Vertical", icon: `libs/potree/resources/icons/matcap/reflection_check_vertical.jpg`}, 
 			];
 
 			let elMatcapContainer = panel.find("#matcap_scheme_selection");
@@ -816,11 +947,62 @@ export class PropertiesPanel{
 				panel.find('#lblIntensityRange').html(`${parseInt(range[0])} to ${parseInt(range[1])}`);
 			};
 
-			{
-				updateHeightRange();
-				panel.find(`#sldHeightRange`).slider('option', 'min');
-				panel.find(`#sldHeightRange`).slider('option', 'max');
-			}
+			let onIntensityChange = () => {
+				let gamma = material.intensityGamma;
+				let contrast = material.intensityContrast;
+				let brightness = material.intensityBrightness;
+				let range = material.intensityRange;
+
+				panel.find('#lblIntensityRange').html(`${parseInt(range[0])} to ${parseInt(range[1])}`);
+				panel.find('#lblIntensityGamma').html(gamma.toFixed(2));
+				panel.find('#lblIntensityContrast').html(contrast.toFixed(2));
+				panel.find('#lblIntensityBrightness').html(brightness.toFixed(2));
+
+				panel.find('#sldIntensityRange').slider({values: range});
+				panel.find('#sldIntensityGamma').slider({value: gamma});
+				panel.find('#sldIntensityContrast').slider({value: contrast});
+				panel.find('#sldIntensityBrightness').slider({value: brightness});
+			};
+
+			let onRGBChange = () => {
+				let gamma = material.rgbGamma;
+				let contrast = material.rgbContrast;
+				let brightness = material.rgbBrightness;
+
+				panel.find('#lblRGBGamma').html(gamma.toFixed(2));
+				panel.find('#lblRGBContrast').html(contrast.toFixed(2));
+				panel.find('#lblRGBBrightness').html(brightness.toFixed(2));
+
+				panel.find('#sldRGBGamma').slider({value: gamma});
+				panel.find('#sldRGBContrast').slider({value: contrast});
+				panel.find('#sldRGBBrightness').slider({value: brightness});
+			};
+
+			let onExtraChange = () => {
+				let gamma = material.extraGamma;
+				let contrast = material.extraContrast;
+				let brightness = material.extraBrightness;
+
+				panel.find('#lblExtraGamma').html(gamma.toFixed(2));
+				panel.find('#lblExtraContrast').html(contrast.toFixed(2));
+				panel.find('#lblExtraBrightness').html(brightness.toFixed(2));
+
+				panel.find('#sldExtraGamma').slider({value: gamma});
+				panel.find('#sldExtraContrast').slider({value: contrast});
+				panel.find('#sldExtraBrightness').slider({value: brightness});
+
+				updateExtraRange();
+			};
+
+			this.addVolatileListener(material, "material_property_changed", onExtraChange);
+			this.addVolatileListener(material, "material_property_changed", updateHeightRange);
+			this.addVolatileListener(material, "material_property_changed", onIntensityChange);
+			this.addVolatileListener(material, "material_property_changed", onRGBChange);
+
+			onExtraChange();
+			updateHeightRange();
+			onIntensityChange();
+			onRGBChange();
 
 			{
 				let elGradientRepeat = panel.find("#gradient_repeat_option");
@@ -847,46 +1029,6 @@ export class PropertiesPanel{
 					.filter(key => ElevationGradientRepeat[key] === this.viewer.elevationGradientRepeat);
 				elGradientRepeat.find(`input[value=${current}]`).trigger("click");
 			}
-
-			let onIntensityChange = () => {
-				let gamma = material.intensityGamma;
-				let contrast = material.intensityContrast;
-				let brightness = material.intensityBrightness;
-
-				updateIntensityRange();
-
-				panel.find('#lblIntensityGamma').html(gamma.toFixed(2));
-				panel.find('#lblIntensityContrast').html(contrast.toFixed(2));
-				panel.find('#lblIntensityBrightness').html(brightness.toFixed(2));
-
-				panel.find('#sldIntensityGamma').slider({value: gamma});
-				panel.find('#sldIntensityContrast').slider({value: contrast});
-				panel.find('#sldIntensityBrightness').slider({value: brightness});
-			};
-
-			let onRGBChange = () => {
-				let gamma = material.rgbGamma;
-				let contrast = material.rgbContrast;
-				let brightness = material.rgbBrightness;
-
-				panel.find('#lblRGBGamma').html(gamma.toFixed(2));
-				panel.find('#lblRGBContrast').html(contrast.toFixed(2));
-				panel.find('#lblRGBBrightness').html(brightness.toFixed(2));
-
-				panel.find('#sldRGBGamma').slider({value: gamma});
-				panel.find('#sldRGBContrast').slider({value: contrast});
-				panel.find('#sldRGBBrightness').slider({value: brightness});
-			};
-
-			this.addVolatileListener(material, "material_property_changed", updateExtraRange);
-			this.addVolatileListener(material, "material_property_changed", updateHeightRange);
-			this.addVolatileListener(material, "material_property_changed", onIntensityChange);
-			this.addVolatileListener(material, "material_property_changed", onRGBChange);
-
-			updateExtraRange();
-			updateHeightRange();
-			onIntensityChange();
-			onRGBChange();
 		}
 
 	}

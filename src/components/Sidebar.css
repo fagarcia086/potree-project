@@ -452,10 +452,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
     overflow-y: auto;
     color: #b8c0d9;
     background-color: #1a1e25;
+    min-height: 200px; /* Ensure there's at least some height */
 }
 
 .modal-body .scene_content {
     padding: 0;
+    display: block !important; /* Force visibility */
 }
 
 .modal-body ul.pv-menu-list {
