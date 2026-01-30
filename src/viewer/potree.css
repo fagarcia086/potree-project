@@ -82,7 +82,7 @@
 
 #potree_sidebar_container{
 	position:	absolute;
-	z-index:	0;
+	z-index:	1000;
 	width:		300px;
 	height:		100%;
 	overflow-y:	auto;
@@ -476,19 +476,10 @@ body{
 	color:		var(--text-on-dark, #EAF0FF);
 }
 
+/* Hover effect removed as per user request */
 .pv-menu-list > li{
 	color:		var(--text-on-dark, #EAF0FF);
 	padding:    4px 0;
-}
-
-.pv-menu-list > li:hover{
-	background-color:	var(--primary-hover, #2B3242);
-	border-radius:		6px;
-	padding-left:		8px;
-	padding-right:		8px;
-	margin-left:        7px;
-	margin-right:       7px;
-	transition:         all 0.2s ease;
 }
 
 .divider{
@@ -546,6 +537,10 @@ body{
 	background: var(--secondary-amber) !important;
 }
 
+.ui-selectmenu-menu {
+	z-index: 10001 !important;
+}
+
 .ui-selectmenu-button.ui-button{
 	width: 		100% !important;
 	background: var(--primary-pressed) !important;
@@ -554,6 +549,8 @@ body{
 	padding: 6px 12px !important;
 	border-radius: 4px !important;
 	font-size: 0.9em !important;
+	cursor: pointer !important;
+	display: block !important;
 }
 
 .ui-selectmenu-button.ui-button:hover {
