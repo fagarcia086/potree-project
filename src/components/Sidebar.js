@@ -952,6 +952,8 @@ const Sidebar = ({ viewer }) => {
                               pc.subLayersVisible.sub1 = v;
                               forceUpdate();
                             }}
+                            action={<GearIcon />}
+                            onAction={() => setActiveObject(pc)}
                           />
                         </TreeItem>
                       );
