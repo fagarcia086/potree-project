@@ -162,6 +162,8 @@ function ensureVector3(pos) {
 }
 
 function createAnnotationButton() {
+    // Button creation disabled as requested
+    return;
     const btn = document.createElement("button");
     btn.textContent = "Annotation Mode";
     btn.className = "btn btn-primary btn-sm shadow";
@@ -186,6 +188,15 @@ function toggleAnnotationMode() {
     document.body.classList.toggle("annotation-mode-active", annotationTool.enabled);
     showStatus(annotationTool.enabled ? "Annotation mode ON – click to add" : "Annotation mode OFF");
     
+    // Refresh all annotation pin colors
+    if (annotationTool.viewer && annotationTool.viewer.scene.annotations) {
+        annotationTool.viewer.scene.annotations.traverse(node => {
+            if (node.isAnnotation || node instanceof Potree.Annotation) {
+                setAnnotationColor(node);
+            }
+        });
+    }
+
     // Start/stop hover tracking
     if (annotationTool.enabled) {
         startLiveAnnotationHover();
@@ -536,7 +547,9 @@ function deleteAnnotation() {
 
 function setAnnotationColor(ann) {
     if (ann.marker?.material) {
-        ann.marker.material.color.setHex(annotationTool.colorMap[ann.annotationType] || 0xffffff);
+        // Use type-specific color regardless of whether annotation mode is active
+        const color = annotationTool.colorMap[ann.annotationType] || 0xffffff;
+        ann.marker.material.color.setHex(color);
     }
 }
 

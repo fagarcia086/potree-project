@@ -262,6 +262,13 @@ const Sidebar = ({ viewer }) => {
   const [isAnnotationModeActive, setIsAnnotationModeActive] = useState(false);
   const [activeObject, setActiveObject] = useState(null);
 
+  // Sync annotation mode state on mount
+  useEffect(() => {
+    if (window.annotationTool) {
+      setIsAnnotationModeActive(window.annotationTool.enabled);
+    }
+  }, []);
+
   // Overlays Hierarchy State
   const [overlays, setOverlays] = useState([
     {
@@ -413,7 +420,15 @@ const Sidebar = ({ viewer }) => {
   };
 
   // Tool Handlers
+  const deactivateAnnotationMode = () => {
+    if (window.annotationTool && window.annotationTool.enabled) {
+      window.toggleAnnotationMode();
+      setIsAnnotationModeActive(false);
+    }
+  };
+
   const startPointMeasurement = () => {
+    deactivateAnnotationMode();
     viewer.measuringTool.startInsertion({
       showDistances: false,
       showAngles: false,
@@ -426,6 +441,7 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startDistanceMeasurement = () => {
+    deactivateAnnotationMode();
     viewer.measuringTool.startInsertion({
       showDistances: true,
       showArea: false,
@@ -435,6 +451,7 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startAreaMeasurement = () => {
+    deactivateAnnotationMode();
     viewer.measuringTool.startInsertion({
       showDistances: true,
       showArea: true,
@@ -444,6 +461,7 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startAngleMeasurement = () => {
+    deactivateAnnotationMode();
     viewer.measuringTool.startInsertion({
       showDistances: false,
       showAngles: true,
@@ -454,6 +472,7 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startHeightMeasurement = () => {
+    deactivateAnnotationMode();
     viewer.measuringTool.startInsertion({
       showDistances: false,
       showHeight: true,
@@ -464,10 +483,16 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startProfile = () => {
+    deactivateAnnotationMode();
     viewer.profileTool.startInsertion({ name: "Cross-Section" });
   };
 
   const startAnnotation = () => {
+    // Deactivate other tools
+    viewer.measuringTool.deactivate();
+    viewer.profileTool.deactivate();
+    viewer.volumeTool.deactivate();
+
     // Use the custom annotation tool's toggle function if available
     if (typeof window.toggleAnnotationMode === 'function') {
       window.toggleAnnotationMode();
@@ -482,6 +507,7 @@ const Sidebar = ({ viewer }) => {
   };
 
   const startVolumeInsertion = () => {
+    deactivateAnnotationMode();
     const volume = viewer.volumeTool.startInsertion();
     // When volume is added, it will trigger the 'volume_added' event which updates 'volumes' state
     // We can then find it and add it to our overlays hierarchy if needed, 
@@ -807,7 +833,17 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Cross-Section</span>
                   </li>
-                  {/* Annotation removed from tools section as requested */}
+                  <li 
+                    className={`tool-item ${isAnnotationModeActive ? 'active' : ''}`} 
+                    onClick={startAnnotation}
+                  >
+                    <img
+                      src={`${Potree.resourcePath}/icons/annotation.svg`}
+                      className="tool-icon icon-filter-annotation"
+                      alt=""
+                    />
+                    <span>Annotation</span>
+                  </li>
                 </ul>
               </Section>
 
@@ -973,13 +1009,6 @@ const Sidebar = ({ viewer }) => {
                       annotations.forEach((a) => (a.visible = v));
                       forceUpdate();
                     }}
-                    icon={
-                      <img
-                        src={`${Potree.resourcePath}/icons/annotation.svg`}
-                        className="tree-icon-img"
-                        alt=""
-                      />
-                    }
                   >
                     {annotations.map((a) => (
                       <TreeItem
