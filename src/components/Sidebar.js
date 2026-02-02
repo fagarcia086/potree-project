@@ -80,8 +80,12 @@ const TreeItem = ({
 
         {icon && <div className="tree-icon">{icon}</div>}
 
-        <div className="tree-label" title={label}>
-          {label}
+        <div className="tree-label" title={typeof label === 'string' ? label.replace(/<[^>]*>/g, '') : label}>
+          {typeof label === 'string' && (label.includes('<') || label.includes('&lt;')) ? (
+            <span dangerouslySetInnerHTML={{ __html: label }} />
+          ) : (
+            label
+          )}
         </div>
 
         {action && (
@@ -988,19 +992,6 @@ const Sidebar = ({ viewer }) => {
                         }}
                         action={
                           <div style={{ display: "flex", gap: "5px" }}>
-                            <div
-                              className="tree-action-button"
-                              title="Edit"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (window.editAnnotation) {
-                                  window.editAnnotation(e, a.dbId);
-                                }
-                              }}
-                              style={{ cursor: 'pointer', fontSize: '12px' }}
-                            >
-                              ✏️
-                            </div>
                             <div
                               className="delete-button"
                               title="Delete"

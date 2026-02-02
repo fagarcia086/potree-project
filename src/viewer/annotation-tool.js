@@ -184,7 +184,6 @@ function toggleAnnotationMode() {
     annotationTool.viewer.renderer.domElement.style.cursor = annotationTool.enabled ? "crosshair" : "default";
     // THIS IS THE KEY LINE
     document.body.classList.toggle("annotation-mode-active", annotationTool.enabled);
-    $(".ann-edit-btn").toggle();
     showStatus(annotationTool.enabled ? "Annotation mode ON – click to add" : "Annotation mode OFF");
     
     // Start/stop hover tracking
@@ -462,16 +461,20 @@ function saveAnnotation() {
     if (!annotationTool.isEdit) {
         let ann = new Potree.Annotation({
             position: ensureVector3(annotationTool.currentPosition),
-            title: generateAnnotationTitle({ annotationType: type, title: title, dbId: mockId }),
+            title: title, // Start with plain title
             description: "loading...",  // temporary
             visible: true,
             showTitle: true,
-            stickyDescription: true
+            stickyDescription: true,
+            titleIsHtml: true // Set it in constructor
         });
+        
+        // Now set the HTML title
+        ann.title = generateAnnotationTitle({ annotationType: type, title: title, dbId: mockId });
         ann.dbId = mockId;
         ann.annotationType = type;
         ann.rawContent = finalUrl;
-        ann.titleIsHtml = true;
+        ann.titleIsHtml = true; // Ensure it's set again
 
         annotationTool.viewer.scene.annotations.add(ann);
         setAnnotationColor(ann);
@@ -488,7 +491,7 @@ function saveAnnotation() {
     }
 
     if (annotationTool.enabled) {
-        $(".ann-edit-btn").show();
+        // Edit buttons removed as requested
     }
     annotationTool.modal.hide();
     showStatus("Saved locally!");
@@ -527,7 +530,6 @@ function deleteAnnotation() {
         console.warn("Could not update sidebar tree:", e);
     }
 
-    $(".ann-edit-btn").show();
     annotationTool.modal.hide();
     showStatus("Deleted locally!");
 }
@@ -591,17 +593,8 @@ function generateAnnotationTitle(ann) {
         .trim();
     const annStyle = "pointer-events: auto !important; margin-left: 10px; padding: 4px 9px; background: #0066cc; color: white; font-size: 11px; font-weight: bold; border-radius: 5px; cursor: pointer; user-select: none;";
     
-    return `
-        <span class="ann-title-text">${annotationTool.iconMap[type]} ${cleanTitle}</span>
-        <span 
-            class="ann-edit-btn" 
-            data-ann-id="${ann.dbId || ''}" 
-            title="Edit annotation"
-            onclick="editAnnotation(event,'${ann.dbId}')"
-            style="${annStyle}">
-            <i class="fa-solid fa-pen-to-square"></i>
-        </span>
-    `;
+    // Return a clean single-line HTML string (removed edit button as requested)
+    return `<span class="ann-title-text">${annotationTool.iconMap[type]} ${cleanTitle}</span>`;
 }
 
 function loadAnnotationsFromServer() {

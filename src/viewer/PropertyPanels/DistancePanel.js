@@ -32,7 +32,6 @@ export class DistancePanel extends MeasurePanel{
 		
 		this.elMakeProfile = this.elContent.find("input[name=make_profile]");
 		this.elMakeProfile.click( () => {
-			//measurement.points;
 			const profile = new Profile();
 
 			profile.name = measurement.name;
@@ -43,7 +42,20 @@ export class DistancePanel extends MeasurePanel{
 			}
 
 			this.viewer.scene.addProfile(profile);
+			
+			// Open the profile window and set the new profile
+			if (this.viewer.profileWindow) {
+				this.viewer.profileWindow.show();
+				if (this.viewer.profileWindowController) {
+					this.viewer.profileWindowController.setProfile(profile);
+				}
+			}
 
+			// Select the new profile
+			this.propertiesPanel.set(profile);
+
+			// Remove the original measurement
+			this.viewer.scene.removeMeasurement(measurement);
 		});
 
 		this.propertiesPanel.addVolatileListener(measurement, "marker_added", this._update);
