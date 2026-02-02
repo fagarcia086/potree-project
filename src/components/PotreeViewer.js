@@ -167,7 +167,7 @@ const PotreeViewer = () => {
             if (typeof window.initAnnotationTool === 'function') {
                 console.log('Initializing Custom Annotation Tool...');
                 // Parameters: viewer, viewerId, userCanEdit, showFloatingButton
-                window.initAnnotationTool(pViewer, "1", true, true);
+                window.initAnnotationTool(pViewer, "1", true, false);
                 
                 // Optional: Load existing annotations
                 if (typeof window.loadAnnotationsFromServer === 'function') {
