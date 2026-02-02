@@ -799,32 +799,6 @@ const Sidebar = ({ viewer }) => {
                     />
                     <span>Distance</span>
                   </li>
-                  {/* 
-                  <li className="tool-item" onClick={startAreaMeasurement}>
-                    <img
-                      src={`${Potree.resourcePath}/icons/area.svg`}
-                      className="tool-icon icon-filter-area"
-                      alt=""
-                    />
-                    <span>Area</span>
-                  </li>
-                  <li className="tool-item" onClick={startAngleMeasurement}>
-                    <img
-                      src={`${Potree.resourcePath}/icons/angle.png`}
-                      className="tool-icon icon-filter-angle"
-                      alt=""
-                    />
-                    <span>Angle</span>
-                  </li>
-                  <li className="tool-item" onClick={startHeightMeasurement}>
-                    <img
-                      src={`${Potree.resourcePath}/icons/height.svg`}
-                      className="tool-icon icon-filter-height"
-                      alt=""
-                    />
-                    <span>Height</span>
-                  </li>
-                  */}
                   <li className="tool-item" onClick={startProfile}>
                     <img
                       src={`${Potree.resourcePath}/icons/profile.svg`}
@@ -832,17 +806,6 @@ const Sidebar = ({ viewer }) => {
                       alt=""
                     />
                     <span>Cross-Section</span>
-                  </li>
-                  <li 
-                    className={`tool-item ${isAnnotationModeActive ? 'active' : ''}`} 
-                    onClick={startAnnotation}
-                  >
-                    <img
-                      src={`${Potree.resourcePath}/icons/annotation.svg`}
-                      className="tool-icon icon-filter-annotation"
-                      alt=""
-                    />
-                    <span>Annotation</span>
                   </li>
                 </ul>
               </Section>

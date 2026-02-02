@@ -162,14 +162,47 @@ function ensureVector3(pos) {
 }
 
 function createAnnotationButton() {
-    // Button creation disabled as requested
-    return;
-    const btn = document.createElement("button");
-    btn.textContent = "Annotation Mode";
-    btn.className = "btn btn-primary btn-sm shadow";
+    const btn = document.createElement("div");
+    btn.id = "annotation-floating-button";
+    // Custom SVG to match the requested pin design exactly
+    btn.innerHTML = `
+        <svg viewBox="0 0 384 512" width="26" height="26" style="display: block;">
+            <path fill="currentColor" d="M172.268 501.67C26.97 291.031 0 269.413 0 192 0 85.961 85.961 0 192 0s192 85.961 192 192c0 77.413-26.97 99.031-172.268 309.67-9.535 13.774-29.93 13.773-39.464 0zM192 272c44.183 0 80-35.817 80-80s-35.817-80-80-80-80 35.817-80 80 35.817 80 80 80z"/>
+        </svg>
+    `;
+    btn.title = "Toggle Annotation Mode";
     Object.assign(btn.style, {
-        position: "fixed", top: "15px", right: "15px", zIndex: 10000, padding: "8px 15px"
+        position: "fixed",
+        top: "15px",
+        right: "15px",
+        width: "50px",
+        height: "50px",
+        backgroundColor: "white",
+        color: "black",
+        borderRadius: "50%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "24px",
+        cursor: "pointer",
+        zIndex: 10000,
+        boxShadow: "0 4px 15px rgba(0,0,0,0.4)",
+        transition: "all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+        border: "2px solid rgba(0,0,0,0.1)"
     });
+    
+    // Add hover effect
+    btn.onmouseover = () => {
+        if (!annotationTool.enabled) {
+            btn.style.transform = "scale(1.1)";
+            btn.style.boxShadow = "0 6px 20px rgba(0,0,0,0.5)";
+        }
+    };
+    btn.onmouseout = () => {
+        btn.style.transform = "scale(1)";
+        btn.style.boxShadow = "0 4px 15px rgba(0,0,0,0.4)";
+    };
+    
     btn.onclick = toggleAnnotationMode;
     document.body.appendChild(btn);
     annotationTool.button = btn;
@@ -179,8 +212,15 @@ function toggleAnnotationMode() {
     annotationTool.enabled = !annotationTool.enabled;
     
     if (annotationTool.button) {
-        annotationTool.button.classList.toggle("btn-success", annotationTool.enabled);
-        annotationTool.button.classList.toggle("btn-primary", !annotationTool.enabled);
+        if (annotationTool.enabled) {
+            annotationTool.button.style.backgroundColor = "#28a745"; // Success green
+            annotationTool.button.style.color = "white";
+            annotationTool.button.style.transform = "scale(1.1)";
+        } else {
+            annotationTool.button.style.backgroundColor = "white";
+            annotationTool.button.style.color = "black";
+            annotationTool.button.style.transform = "scale(1)";
+        }
     }
     
     annotationTool.viewer.renderer.domElement.style.cursor = annotationTool.enabled ? "crosshair" : "default";

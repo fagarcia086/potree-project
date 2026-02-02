@@ -167,7 +167,7 @@ const PotreeViewer = () => {
             if (typeof window.initAnnotationTool === 'function') {
                 console.log('Initializing Custom Annotation Tool...');
                 // Parameters: viewer, viewerId, userCanEdit, showFloatingButton
-                window.initAnnotationTool(pViewer, "1", true, false);
+                window.initAnnotationTool(pViewer, "1", true, true);
                 
                 // Optional: Load existing annotations
                 if (typeof window.loadAnnotationsFromServer === 'function') {
@@ -336,27 +336,21 @@ const PotreeViewer = () => {
                             width: '50px',
                             height: '50px',
                             borderRadius: '50%',
-                            backgroundColor: isAnnotationModeActive ? '#4040AD' : 'white',
-                            color: isAnnotationModeActive ? 'white' : '#333',
+                            backgroundColor: isAnnotationModeActive ? '#28a745' : 'white',
+                            color: isAnnotationModeActive ? 'white' : 'black',
                             border: 'none',
-                            boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+                            boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            transition: 'all 0.3s ease'
+                            transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
                         }}
                         title="Add Annotation"
                     >
-                        <img 
-                            src={`${window.Potree ? window.Potree.resourcePath : ''}/icons/annotation.svg`} 
-                            style={{ 
-                                width: '24px', 
-                                height: '24px',
-                                filter: isAnnotationModeActive ? 'invert(1)' : 'none'
-                            }} 
-                            alt="Annotation" 
-                        />
+                        <svg viewBox="0 0 384 512" width="26" height="26" style={{ display: 'block' }}>
+                            <path fill="currentColor" d="M172.268 501.67C26.97 291.031 0 269.413 0 192 0 85.961 85.961 0 192 0s192 85.961 192 192c0 77.413-26.97 99.031-172.268 309.67-9.535 13.774-29.93 13.773-39.464 0zM192 272c44.183 0 80-35.817 80-80s-35.817-80-80-80-80 35.817-80 80 35.817 80 80 80z"/>
+                        </svg>
                     </button>
                 </div>
             )}
