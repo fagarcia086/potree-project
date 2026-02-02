@@ -60,7 +60,7 @@ export class PropertiesPanel{
 		if(object.isPointCloud || object instanceof PointCloudTree){
 			console.log("Object is PointCloud");
 			this.setPointCloud(object);
-		}else if(object instanceof Measure || object instanceof Profile || object instanceof Volume || object.isMeasure || object.isProfile || object.isVolume){
+		}else if(object instanceof Measure || object instanceof Profile || object instanceof Volume || object.isMeasure || object.isProfile || object.isVolume || (object.constructor && ["Measure", "Profile", "Volume"].includes(object.constructor.name))){
 			console.log("Object is Measurement/Profile/Volume");
 			this.setMeasurement(object);
 		}else if(object instanceof THREE.Camera || object.isCamera){
@@ -1050,7 +1050,7 @@ export class PropertiesPanel{
 		};
 
 		let getType = (measurement) => {
-			if (measurement instanceof Measure) {
+			if (measurement instanceof Measure || (measurement.constructor && measurement.constructor.name === "Measure")) {
 				if (measurement.showDistances && !measurement.showArea && !measurement.showAngles) {
 					return TYPE.DISTANCE;
 				} else if (measurement.showDistances && measurement.showArea && !measurement.showAngles) {
@@ -1066,9 +1066,9 @@ export class PropertiesPanel{
 				} else {
 					return TYPE.OTHER;
 				}
-			} else if (measurement instanceof Profile) {
+			} else if (measurement instanceof Profile || (measurement.constructor && measurement.constructor.name === "Profile")) {
 				return TYPE.PROFILE;
-			} else if (measurement instanceof Volume) {
+			} else if (measurement instanceof Volume || (measurement.constructor && measurement.constructor.name === "Volume")) {
 				return TYPE.VOLUME;
 			}
 		};

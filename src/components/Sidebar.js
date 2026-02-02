@@ -990,17 +990,6 @@ const Sidebar = ({ viewer }) => {
                           <div style={{ display: "flex", gap: "5px" }}>
                             <div
                               className="tree-action-button"
-                              title="Properties"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveObject(a);
-                              }}
-                              style={{ cursor: 'pointer', fontSize: '12px' }}
-                            >
-                              ⚙️
-                            </div>
-                            <div
-                              className="tree-action-button"
                               title="Edit"
                               onClick={(e) => {
                                 e.stopPropagation();
